@@ -1,0 +1,22 @@
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: constellar
+      POSTGRES_PASSWORD: constellar
+      POSTGRES_DB: constellar
+    ports:
+      # HOST_PORT:CONTAINER_PORT
+      # Se já tiver um Postgres local na 5432, troque o primeiro número para 5433.
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - constellar_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U constellar -d constellar"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  constellar_pgdata:
