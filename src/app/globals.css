@@ -46,6 +46,7 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  --font-display: var(--font-fraunces), Georgia, serif;
 }
 
 :root {
@@ -81,6 +82,45 @@
   --sidebar-accent-foreground: oklch(0.21 0.006 285.885);
   --sidebar-border: oklch(0.92 0.004 286.32);
   --sidebar-ring: oklch(0.705 0.015 286.067);
+}
+
+:root {
+  /* — céu — */
+  --sky-void: #02030a;
+
+  /* estrela a concluir: branca, levemente amarelada nas pontas */
+  --star-glow: #ffffff;
+  --star-spike-core: #ffffff;
+  --star-spike-mid: #fff4d1;
+  --star-spike-rim: #ffe29a;
+  --star-core: #fffdf6;
+  --star-focus: #7dd3fc;
+
+  /* estrela atrasada: mesma forma, tom avermelhado */
+  --star-glow-overdue: #ffd9d4;
+  --star-spike-mid-overdue: #ffd5cc;
+  --star-spike-rim-overdue: #f87171;
+
+  /* concluída: círculo claro + halo azul escuro translúcido */
+  --done-core: #c4e0ff;
+  --done-halo: rgba(20, 36, 110, 0.42);
+  --done-halo-stroke: rgba(110, 150, 255, 0.32);
+  --done-glow: #6aa8ff;
+
+  /* ligações entre tasks */
+  --link: rgba(255, 255, 255, 0.22);
+  --link-lit: rgba(125, 211, 252, 0.6);
+
+  /* — UI (docs/projeto §8) — */
+  --surface: rgba(255, 255, 255, 0.04);
+  --border: rgba(255, 255, 255, 0.08);
+  --accent: #e8b44a;
+  --danger: #f87171;
+}
+
+body {
+  background: var(--sky-void);
+  color: #e6ebff;
 }
 
 .dark {
@@ -127,4 +167,17 @@
   html {
     @apply font-sans;
   }
+}
+
+.glass {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+}
+
+button:focus-visible {
+  outline: 2px solid rgba(125, 211, 252, 0.7);
+  outline-offset: 2px;
 }

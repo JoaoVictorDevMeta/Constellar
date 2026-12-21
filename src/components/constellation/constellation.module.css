@@ -1,0 +1,158 @@
+/* ───────────── Fundo: céu preto + blurs azuis ───────────── */
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--sky-void);
+}
+
+.blobWrap {
+  position: absolute;
+  translate: -50% -50%;
+  /* parallax: --par-x/--par-y (-1..1) vêm de useParallax; --depth é por blob */
+  transform: translate3d(
+    calc(var(--par-x, 0) * var(--depth, 0) * 1px),
+    calc(var(--par-y, 0) * var(--depth, 0) * 1px),
+    0
+  );
+  will-change: transform;
+}
+
+.blob {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  animation: drift var(--drift-dur, 60s) ease-in-out infinite alternate;
+}
+
+@keyframes drift {
+  from { transform: translate3d(-3%, -2%, 0) scale(1); }
+  to   { transform: translate3d(3%, 2.5%, 0) scale(1.08); }
+}
+
+.vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 42%, rgba(0, 0, 0, 0.6) 100%);
+}
+
+/* ───────────── Constelações (SVG) ───────────── */
+
+.layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none; /* só os nós recebem ponteiro; clique no céu vazio chega ao SkyScene */
+}
+
+.svg {
+  display: block;
+  overflow: visible;
+}
+
+/* linhas: "desenham" ao aparecer; ficam azuis quando as duas pontas estão concluídas */
+.line {
+  fill: none;
+  stroke: var(--link);
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: draw 1.1s ease-out both;
+  transition: stroke 0.6s ease, opacity 0.4s ease;
+}
+.line[data-lit='true'] { stroke: var(--link-lit); }
+.line[data-dimmed='true'] { opacity: 0.25; }
+
+@keyframes draw {
+  from { stroke-dashoffset: 1; opacity: 0; }
+  20%  { opacity: 1; }
+  to   { stroke-dashoffset: 0; }
+}
+
+/* nó */
+.node {
+  pointer-events: auto;
+  cursor: pointer;
+  outline: none;
+  transition: opacity 0.4s ease;
+}
+.node[data-dimmed='true'] { opacity: 0.4; }
+
+.hit { fill: transparent; pointer-events: all; }
+
+.appear {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: appear 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: var(--appear-delay, 0ms);
+}
+@keyframes appear {
+  from { opacity: 0; transform: scale(0.3); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+/* a transição estrela ⇄ círculo quando `data-done` muda */
+.starLayer,
+.doneLayer {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+.node[data-done='true'] .starLayer { opacity: 0; transform: scale(0.4); }
+.node[data-done='false'] .doneLayer { opacity: 0; transform: scale(0.4); }
+.node[data-done='false']:hover .starLayer,
+.node[data-selected='true'][data-done='false'] .starLayer { transform: scale(1.15); }
+.node[data-done='true']:hover .doneLayer,
+.node[data-selected='true'][data-done='true'] .doneLayer { transform: scale(1.18); }
+
+/* estrela: piscar leve (duração/atraso sorteados por estrela via --tw-*) */
+.twinkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: twinkle var(--tw-dur, 4s) ease-in-out var(--tw-delay, 0s) infinite;
+}
+@keyframes twinkle {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.7; transform: scale(0.93); }
+}
+.starCore { fill: var(--star-core); }
+
+/* concluída: pulso bem sutil */
+.pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pulse 5s ease-in-out var(--pulse-delay, 0s) infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 0.88; transform: scale(1); }
+  50%      { opacity: 1; transform: scale(1.07); }
+}
+.doneCore { fill: var(--done-core); }
+.halo { fill: var(--done-halo); stroke: var(--done-halo-stroke); stroke-width: 0.75; }
+
+/* anel de seleção/foco */
+.selectRing {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.55);
+  stroke-width: 1;
+  stroke-dasharray: 2 5;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: opacity 0.3s ease;
+}
+.node[data-selected='true'] .selectRing {
+  opacity: 1;
+  animation: spin 18s linear infinite;
+}
+.node:focus-visible .selectRing { opacity: 1; stroke: var(--star-focus); stroke-dasharray: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ───────────── Movimento reduzido ───────────── */
+@media (prefers-reduced-motion: reduce) {
+  .blob, .appear, .twinkle, .pulse, .line, .node[data-selected='true'] .selectRing {
+    animation: none;
+  }
+  .starLayer, .doneLayer { transition: none; }
+}
