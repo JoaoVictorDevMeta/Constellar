@@ -10,6 +10,8 @@ type CSSVars = CSSProperties & Record<`--${string}`, string | number>
 
 export interface StarNodeProps {
   id: string
+  title: string
+  showLabel: boolean
   x: number
   y: number
   done: boolean
@@ -34,7 +36,7 @@ export interface StarNodeProps {
  * As duas versões ficam montadas; o CSS faz a transição entre elas quando `done` muda.
  */
 function StarNodeBase({
-  id, x, y, done, overdue, spikeRadius, glowRadius, glowOpacity, appearDelay,
+  id, title, showLabel, x, y, done, overdue, spikeRadius, glowRadius, glowOpacity, appearDelay,
   selected, dimmed, ariaLabel, ids, onSelect, onHover,
 }: StarNodeProps) {
   // "acaso" estável por task: duração/atraso do piscar e leve rotação
@@ -105,6 +107,16 @@ function StarNodeBase({
       </g>
 
       <circle r={STAR.hitRadius - 2} className={styles.selectRing} />
+      {showLabel && (
+        <text
+          x={0}
+          y={STAR.hitRadius + 14}
+          textAnchor="middle"
+          className={styles.taskLabel}
+        >
+          {title.length > 26 ? `${title.slice(0, 24)}…` : title}
+        </text>
+      )}
     </g>
   )
 }

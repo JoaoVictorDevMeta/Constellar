@@ -7,6 +7,7 @@ import { buildConstellations } from '@/lib/constellation/graph'
 import type { SkyLink, SkyTask } from '@/lib/constellation/types'
 import { SkyHeader } from './SkyHeader'
 import { SkyLegend } from './SkyLegend'
+import { SkySidebar } from './SkySidebar'
 import { TaskDetailCard } from './TaskDetailCard'
 
 interface Props {
@@ -14,13 +15,11 @@ interface Props {
   links: SkyLink[]
 }
 
-/**
- * Tela de tasks: céu + HUD + detalhe. Client Component porque guarda seleção e estado local.
- * Quando houver banco: `initialTasks` vem da página (Server Component) e o toggle vira Server Action.
- */
 export function TasksScene({ initialTasks, links }: Props) {
   const [tasks, setTasks] = useState(initialTasks)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [showLabels, setShowLabels] = useState(false)
+  const [focusTarget, setFocusTarget] = useState<{ id: string; nonce: number } | null>(null)
   const [now] = useState(() => Date.now())
 
   const visible = useMemo(() => tasks.filter((t) => t.status !== 'CANCELED'), [tasks])
@@ -41,6 +40,11 @@ export function TasksScene({ initialTasks, links }: Props) {
     )
   }, [])
 
+  const handleSelectFromSidebar = useCallback((id: string) => {
+    setSelectedId(id)
+    setFocusTarget({ id, nonce: Date.now() })
+  }, [])
+
   return (
     <main className="relative h-dvh w-full overflow-hidden">
       <SkyScene onBackgroundClick={() => setSelectedId(null)}>
@@ -49,11 +53,22 @@ export function TasksScene({ initialTasks, links }: Props) {
           links={links}
           selectedId={selectedId}
           onSelect={setSelectedId}
+          showLabels={showLabels}
+          focusTarget={focusTarget}
           now={now}
         />
       </SkyScene>
 
       <SkyHeader {...stats} />
+
+      <SkySidebar
+        tasks={visible}
+        selectedId={selectedId}
+        showLabels={showLabels}
+        onToggleLabels={() => setShowLabels((v) => !v)}
+        onSelectTask={handleSelectFromSidebar}
+      />
+
       <SkyLegend />
 
       {visible.length === 0 && (

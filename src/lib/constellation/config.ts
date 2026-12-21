@@ -27,9 +27,9 @@ export interface LayoutConfig {
 
 export const SKY_LAYOUT: LayoutConfig = {
   padding: { top: 110, right: 56, bottom: 150, left: 56 },
-  minStarDistance: 84,
-  constellationGap: 120,
-  linkDistance: { min: 92, max: 168 },
+  minStarDistance: 130,
+  constellationGap: 360,
+  linkDistance: { min: 135, max: 230 },
   candidatesPerStar: 36,
   rootCandidates: 48,
   referenceSize: 820,
@@ -137,9 +137,9 @@ export interface SkyBlob {
 }
 
 export const SKY_BLOBS: SkyBlob[] = [
-  { id: 'deep-top-left', x: 14, y: 12, size: 70, rgb: '30, 58, 138', alpha: 0.4, depth: 22, drift: 70 },
-  { id: 'royal-right', x: 86, y: 38, size: 58, rgb: '29, 78, 216', alpha: 0.17, depth: 34, drift: 58 },
-  { id: 'navy-bottom', x: 48, y: 108, size: 90, rgb: '23, 37, 84', alpha: 0.6, depth: 14, drift: 84 },
-  { id: 'indigo-left', x: 6, y: 78, size: 52, rgb: '49, 46, 129', alpha: 0.26, depth: 28, drift: 64 },
-  { id: 'cyan-accent', x: 66, y: 62, size: 34, rgb: '14, 116, 144', alpha: 0.12, depth: 40, drift: 52 },
+  { id: 'deep-top-left', x: 14, y: 12, size: 70, rgb: '20, 40, 100', alpha: 0.18, depth: 22, drift: 70 },
+  { id: 'royal-right',   x: 86, y: 38, size: 58, rgb: '20, 52, 140', alpha: 0.09, depth: 34, drift: 58 },
+  { id: 'navy-bottom',   x: 48, y: 108, size: 90, rgb: '15, 25, 60',  alpha: 0.28, depth: 14, drift: 84 },
+  { id: 'indigo-left',   x: 6,  y: 78, size: 52, rgb: '32, 30, 90',  alpha: 0.12, depth: 28, drift: 64 },
+  { id: 'cyan-accent',   x: 66, y: 62, size: 34, rgb: '10, 75, 95',  alpha: 0.06, depth: 40, drift: 52 },
 ]

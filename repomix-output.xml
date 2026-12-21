@@ -40,28 +40,9 @@ The content is organized as follows:
 </file_summary>
 
 <directory_structure>
-app/
-  api/
-    auth/
-      [...auth]/
-        route.ts
-  favicon.ico
-  globals.css
-  layout.tsx
-  page.tsx
-components/
-  ui/
-    bento-grid.tsx
-    blur-fade.tsx
-    button.tsx
 docs/
   adr/
     0004-renderizacao-do-ceu.md
-lib/
-  auth-client.ts
-  auth.ts
-  db.ts
-  utils.ts
 prisma/
   schema.prisma
 public/
@@ -70,6 +51,73 @@ public/
   next.svg
   vercel.svg
   window.svg
+src/
+  app/
+    (app)/
+      tasks/
+        page.tsx
+    api/
+      auth/
+        [...auth]/
+          route.ts
+    favicon.ico
+    globals.css
+    layout.tsx
+    page.tsx
+  components/
+    constellation/
+      constellation.module.css
+      ConstellationLayer.tsx
+      SkyBackdrop.tsx
+      SkyScene.tsx
+      StarDefs.tsx
+      StarField.tsx
+      StarNode.tsx
+      StarTooltip.tsx
+    tasks/
+      SkyHeader.tsx
+      SkyLegend.tsx
+      TaskDetailCard.tsx
+      TasksScene.test.tsx
+      TasksScene.tsx
+    ui/
+      bento-grid.tsx
+      blur-fade.tsx
+      button.tsx
+  hooks/
+    useElementSize.ts
+    useParallax.ts
+    useSkyLayout.ts
+  lib/
+    constellation/
+      appearance.ts
+      config.ts
+      graph.ts
+      layout.test.ts
+      layout.ts
+      positionStore.ts
+      random.ts
+      starShape.ts
+      types.ts
+    domain/
+      dates.ts
+    generated/
+      prisma/
+        internal/
+          class.ts
+          prismaNamespace.ts
+          prismaNamespaceBrowser.ts
+        browser.ts
+        client.ts
+        commonInputTypes.ts
+        enums.ts
+        models.ts
+    mock/
+      sky-tasks.ts
+    auth-client.ts
+    auth.ts
+    db.ts
+    utils.ts
 .gitignore
 AGENTS.md
 components.json
@@ -78,7 +126,6 @@ eslint.config.mjs
 next.config.ts
 package.json
 prisma7.config.ts
-proxy.ts
 README.md
 skills-lock.json
 tsconfig.json
@@ -87,13 +134,6 @@ vitest.config.ts
 
 <files>
 This section contains the contents of the repository's files.
-
-<file path="app/api/auth/[...auth]/route.ts">
-import { auth } from '@/lib/auth'
-import { toNextJsHandler } from 'better-auth/next-js'
-
-export const { GET, POST } = toNextJsHandler(auth)
-</file>
 
 <file path="docs/adr/0004-renderizacao-do-ceu.md">
 # ADR 0004 — Renderização do céu: Canvas para o cenário, SVG para as tasks
@@ -121,140 +161,1275 @@ interativas (tasks) que precisam de hover, foco por teclado e leitores de tela.
 - As posições hoje vivem em `localStorage`; o destino é `Task.skyX/skyY` no banco.
 </file>
 
-<file path="lib/auth-client.ts">
-import { createAuthClient } from 'better-auth/react'
-
-export const authClient = createAuthClient({
-  baseURL: process.env.NEXT_PUBLIC_APP_URL,
-})
-
-export const { useSession, signIn, signOut } = authClient
+<file path="public/file.svg">
+<svg fill="none" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><path d="M14.5 13.5V5.41a1 1 0 0 0-.3-.7L9.8.29A1 1 0 0 0 9.08 0H1.5v13.5A2.5 2.5 0 0 0 4 16h8a2.5 2.5 0 0 0 2.5-2.5m-1.5 0v-7H8v-5H3v12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1M9.5 5V2.12L12.38 5zM5.13 5h-.62v1.25h2.12V5zm-.62 3h7.12v1.25H4.5zm.62 3h-.62v1.25h7.12V11z" clip-rule="evenodd" fill="#666" fill-rule="evenodd"/></svg>
 </file>
 
-<file path="lib/auth.ts">
-import { betterAuth } from 'better-auth'
-import { prismaAdapter } from 'better-auth/adapters/prisma'
-import { nextCookies } from 'better-auth/next-js'
-import { prisma } from './db'
-
-export const auth = betterAuth({
-  database: prismaAdapter(prisma, { provider: 'postgresql' }),
-  socialProviders: {
-    google: {
-      clientId: process.env.GOOGLE_CLIENT_ID!,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-    },
-  },
-  plugins: [nextCookies()],
-})
+<file path="public/globe.svg">
+<svg fill="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><g clip-path="url(#a)"><path fill-rule="evenodd" clip-rule="evenodd" d="M10.27 14.1a6.5 6.5 0 0 0 3.67-3.45q-1.24.21-2.7.34-.31 1.83-.97 3.1M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16m.48-1.52a7 7 0 0 1-.96 0H7.5a4 4 0 0 1-.84-1.32q-.38-.89-.63-2.08a40 40 0 0 0 3.92 0q-.25 1.2-.63 2.08a4 4 0 0 1-.84 1.31zm2.94-4.76q1.66-.15 2.95-.43a7 7 0 0 0 0-2.58q-1.3-.27-2.95-.43a18 18 0 0 1 0 3.44m-1.27-3.54a17 17 0 0 1 0 3.64 39 39 0 0 1-4.3 0 17 17 0 0 1 0-3.64 39 39 0 0 1 4.3 0m1.1-1.17q1.45.13 2.69.34a6.5 6.5 0 0 0-3.67-3.44q.65 1.26.98 3.1M8.48 1.5l.01.02q.41.37.84 1.31.38.89.63 2.08a40 40 0 0 0-3.92 0q.25-1.2.63-2.08a4 4 0 0 1 .85-1.32 7 7 0 0 1 .96 0m-2.75.4a6.5 6.5 0 0 0-3.67 3.44 29 29 0 0 1 2.7-.34q.31-1.83.97-3.1M4.58 6.28q-1.66.16-2.95.43a7 7 0 0 0 0 2.58q1.3.27 2.95.43a18 18 0 0 1 0-3.44m.17 4.71q-1.45-.12-2.69-.34a6.5 6.5 0 0 0 3.67 3.44q-.65-1.27-.98-3.1" fill="#666"/></g><defs><clipPath id="a"><path fill="#fff" d="M0 0h16v16H0z"/></clipPath></defs></svg>
 </file>
 
-<file path="lib/db.ts">
-import 'server-only'
-import { PrismaClient } from './generated/prisma/client'
-import { PrismaPg } from '@prisma/adapter-pg'
+<file path="public/next.svg">
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 394 80"><path fill="#000" d="M262 0h68.5v12.7h-27.2v66.6h-13.6V12.7H262V0ZM149 0v12.7H94v20.4h44.3v12.6H94v21h55v12.6H80.5V0h68.7zm34.3 0h-17.8l63.8 79.4h17.9l-32-39.7 32-39.6h-17.9l-23 28.6-23-28.6zm18.3 56.7-9-11-27.1 33.7h17.8l18.3-22.7z"/><path fill="#000" d="M81 79.3 17 0H0v79.3h13.6V17l50.2 62.3H81Zm252.6-.4c-1 0-1.8-.4-2.5-1s-1.1-1.6-1.1-2.6.3-1.8 1-2.5 1.6-1 2.6-1 1.8.3 2.5 1a3.4 3.4 0 0 1 .6 4.3 3.7 3.7 0 0 1-3 1.8zm23.2-33.5h6v23.3c0 2.1-.4 4-1.3 5.5a9.1 9.1 0 0 1-3.8 3.5c-1.6.8-3.5 1.3-5.7 1.3-2 0-3.7-.4-5.3-1s-2.8-1.8-3.7-3.2c-.9-1.3-1.4-3-1.4-5h6c.1.8.3 1.6.7 2.2s1 1.2 1.6 1.5c.7.4 1.5.5 2.4.5 1 0 1.8-.2 2.4-.6a4 4 0 0 0 1.6-1.8c.3-.8.5-1.8.5-3V45.5zm30.9 9.1a4.4 4.4 0 0 0-2-3.3 7.5 7.5 0 0 0-4.3-1.1c-1.3 0-2.4.2-3.3.5-.9.4-1.6 1-2 1.6a3.5 3.5 0 0 0-.3 4c.3.5.7.9 1.3 1.2l1.8 1 2 .5 3.2.8c1.3.3 2.5.7 3.7 1.2a13 13 0 0 1 3.2 1.8 8.1 8.1 0 0 1 3 6.5c0 2-.5 3.7-1.5 5.1a10 10 0 0 1-4.4 3.5c-1.8.8-4.1 1.2-6.8 1.2-2.6 0-4.9-.4-6.8-1.2-2-.8-3.4-2-4.5-3.5a10 10 0 0 1-1.7-5.6h6a5 5 0 0 0 3.5 4.6c1 .4 2.2.6 3.4.6 1.3 0 2.5-.2 3.5-.6 1-.4 1.8-1 2.4-1.7a4 4 0 0 0 .8-2.4c0-.9-.2-1.6-.7-2.2a11 11 0 0 0-2.1-1.4l-3.2-1-3.8-1c-2.8-.7-5-1.7-6.6-3.2a7.2 7.2 0 0 1-2.4-5.7 8 8 0 0 1 1.7-5 10 10 0 0 1 4.3-3.5c2-.8 4-1.2 6.4-1.2 2.3 0 4.4.4 6.2 1.2 1.8.8 3.2 2 4.3 3.4 1 1.4 1.5 3 1.5 5h-5.8z"/></svg>
+</file>
 
-const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient }
+<file path="public/vercel.svg">
+<svg fill="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1155 1000"><path d="m577.3 0 577.4 1000H0z" fill="#fff"/></svg>
+</file>
 
-const adapter = new PrismaPg({
-  connectionString: process.env.DATABASE_URL!,
-})
+<file path="public/window.svg">
+<svg fill="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill-rule="evenodd" clip-rule="evenodd" d="M1.5 2.5h13v10a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1zM0 1h16v11.5a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 0 12.5zm3.75 4.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5M7 4.75a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0m1.75.75a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5" fill="#666"/></svg>
+</file>
 
-export const prisma =
-  globalForPrisma.prisma ?? new PrismaClient({ adapter })
+<file path="src/app/(app)/tasks/page.tsx">
+import type { Metadata } from 'next'
+import { TasksScene } from '@/components/tasks/TasksScene'
+import { getMockSkyGraph } from '@/lib/mock/sky-tasks'
 
-if (process.env.NODE_ENV !== 'production') {
-  globalForPrisma.prisma = prisma
+export const metadata: Metadata = { title: 'Seu céu — Constellar' }
+
+
+export default function TasksPage() {
+  const { tasks, links } = getMockSkyGraph()
+  return <TasksScene initialTasks={tasks} links={links} />
 }
 </file>
 
-<file path="proxy.ts">
+<file path="src/app/api/auth/[...auth]/route.ts">
+import { auth } from '@/lib/auth'
+import { toNextJsHandler } from 'better-auth/next-js'
 
+export const { GET, POST } = toNextJsHandler(auth)
 </file>
 
-<file path="vitest.config.ts">
-import { defineConfig } from 'vitest/config'
-import { fileURLToPath } from 'node:url'
+<file path="src/app/globals.css">
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-export default defineConfig({
-  resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
-  test: { environment: 'node' },
-})
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-heading);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+  --font-display: var(--font-fraunces), Georgia, serif;
+}
+
+:root {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.141 0.005 285.823);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.141 0.005 285.823);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.141 0.005 285.823);
+  --primary: oklch(0.491 0.27 292.581);
+  --primary-foreground: oklch(0.969 0.016 293.756);
+  --secondary: oklch(0.967 0.001 286.375);
+  --secondary-foreground: oklch(0.21 0.006 285.885);
+  --muted: oklch(0.967 0.001 286.375);
+  --muted-foreground: oklch(0.552 0.016 285.938);
+  --accent: oklch(0.967 0.001 286.375);
+  --accent-foreground: oklch(0.21 0.006 285.885);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.92 0.004 286.32);
+  --input: oklch(0.92 0.004 286.32);
+  --ring: oklch(0.705 0.015 286.067);
+  --chart-1: oklch(0.785 0.115 274.713);
+  --chart-2: oklch(0.585 0.233 277.117);
+  --chart-3: oklch(0.511 0.262 276.966);
+  --chart-4: oklch(0.457 0.24 277.023);
+  --chart-5: oklch(0.398 0.195 277.366);
+  --radius: 0.625rem;
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.141 0.005 285.823);
+  --sidebar-primary: oklch(0.541 0.281 293.009);
+  --sidebar-primary-foreground: oklch(0.969 0.016 293.756);
+  --sidebar-accent: oklch(0.967 0.001 286.375);
+  --sidebar-accent-foreground: oklch(0.21 0.006 285.885);
+  --sidebar-border: oklch(0.92 0.004 286.32);
+  --sidebar-ring: oklch(0.705 0.015 286.067);
+}
+
+:root {
+  /* — céu — */
+  --sky-void: #02030a;
+
+  /* estrela a concluir: branca, levemente amarelada nas pontas */
+  --star-glow: #ffffff;
+  --star-spike-core: #ffffff;
+  --star-spike-mid: #fff4d1;
+  --star-spike-rim: #ffe29a;
+  --star-core: #fffdf6;
+  --star-focus: #7dd3fc;
+
+  /* estrela atrasada: mesma forma, tom avermelhado */
+  --star-glow-overdue: #ffd9d4;
+  --star-spike-mid-overdue: #ffd5cc;
+  --star-spike-rim-overdue: #f87171;
+
+  /* concluída: círculo claro + halo azul escuro translúcido */
+  --done-core: #c4e0ff;
+  --done-halo: rgba(20, 36, 110, 0.42);
+  --done-halo-stroke: rgba(110, 150, 255, 0.32);
+  --done-glow: #6aa8ff;
+
+  /* ligações entre tasks */
+  --link: rgba(255, 255, 255, 0.22);
+  --link-lit: rgba(125, 211, 252, 0.6);
+
+  /* — UI (docs/projeto §8) — */
+  --surface: rgba(255, 255, 255, 0.04);
+  --border: rgba(255, 255, 255, 0.08);
+  --accent: #e8b44a;
+  --danger: #f87171;
+}
+
+body {
+  background: var(--sky-void);
+  color: #e6ebff;
+}
+
+.dark {
+  --background: oklch(0.141 0.005 285.823);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.21 0.006 285.885);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.21 0.006 285.885);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.432 0.232 292.759);
+  --primary-foreground: oklch(0.969 0.016 293.756);
+  --secondary: oklch(0.274 0.006 286.033);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.274 0.006 286.033);
+  --muted-foreground: oklch(0.705 0.015 286.067);
+  --accent: oklch(0.274 0.006 286.033);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.552 0.016 285.938);
+  --chart-1: oklch(0.785 0.115 274.713);
+  --chart-2: oklch(0.585 0.233 277.117);
+  --chart-3: oklch(0.511 0.262 276.966);
+  --chart-4: oklch(0.457 0.24 277.023);
+  --chart-5: oklch(0.398 0.195 277.366);
+  --sidebar: oklch(0.21 0.006 285.885);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.606 0.25 292.717);
+  --sidebar-primary-foreground: oklch(0.969 0.016 293.756);
+  --sidebar-accent: oklch(0.274 0.006 286.033);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.552 0.016 285.938);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+.glass {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+}
+
+button:focus-visible {
+  outline: 2px solid rgba(125, 211, 252, 0.7);
+  outline-offset: 2px;
+}
 </file>
 
-<file path="app/page.tsx">
-import Image from "next/image";
+<file path="src/app/layout.tsx">
+import type { Metadata, Viewport  } from "next";
+import { Geist, Geist_Mono, Raleway, Montserrat, Fraunces } from "next/font/google";
+import "./globals.css";
+import { cn } from "@/lib/utils";
 
-export default function Home() {
+const montserratHeading = Montserrat({subsets:['latin'],variable:'--font-heading'});
+
+const raleway = Raleway({subsets:['latin'],variable:'--font-sans'});
+
+const fraunces = Fraunces({ variable: '--font-fraunces', subsets: ['latin'] })
+
+const geistSans = Geist({
+  variable: "--font-geist-sans",
+  subsets: ["latin"],
+});
+
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
+  subsets: ["latin"],
+});
+
+export const metadata: Metadata = {
+  title: 'Constellar',
+  description: 'Seu céu pessoal de tarefas.',
+}
+
+export const viewport: Viewport = {
+  themeColor: '#02030a',
+  colorScheme: 'dark',
+}
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <html
+      lang="en"
+      className={cn("h-full", "antialiased", geistSans.variable, geistMono.variable, "font-sans", raleway.variable, montserratHeading.variable, fraunces.variable)}
+    >
+      <body className="min-h-full flex flex-col antialiased">{children}</body>
+    </html>
   );
 }
 </file>
 
-<file path="components/ui/bento-grid.tsx">
+<file path="src/app/page.tsx">
+import { redirect } from 'next/navigation'
+
+export default function Home() {
+  redirect('/tasks')
+}
+</file>
+
+<file path="src/components/constellation/constellation.module.css">
+/* ───────────── Fundo: céu preto + blurs azuis ───────────── */
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--sky-void);
+}
+
+.blobWrap {
+  position: absolute;
+  translate: -50% -50%;
+  /* parallax: --par-x/--par-y (-1..1) vêm de useParallax; --depth é por blob */
+  transform: translate3d(
+    calc(var(--par-x, 0) * var(--depth, 0) * 1px),
+    calc(var(--par-y, 0) * var(--depth, 0) * 1px),
+    0
+  );
+  will-change: transform;
+}
+
+.blob {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  animation: drift var(--drift-dur, 60s) ease-in-out infinite alternate;
+}
+
+@keyframes drift {
+  from { transform: translate3d(-3%, -2%, 0) scale(1); }
+  to   { transform: translate3d(3%, 2.5%, 0) scale(1.08); }
+}
+
+.vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 42%, rgba(0, 0, 0, 0.6) 100%);
+}
+
+/* ───────────── Constelações (SVG) ───────────── */
+
+.layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none; /* só os nós recebem ponteiro; clique no céu vazio chega ao SkyScene */
+}
+
+.svg {
+  display: block;
+  overflow: visible;
+}
+
+/* linhas: "desenham" ao aparecer; ficam azuis quando as duas pontas estão concluídas */
+.line {
+  fill: none;
+  stroke: var(--link);
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: draw 1.1s ease-out both;
+  transition: stroke 0.6s ease, opacity 0.4s ease;
+}
+.line[data-lit='true'] { stroke: var(--link-lit); }
+.line[data-dimmed='true'] { opacity: 0.25; }
+
+@keyframes draw {
+  from { stroke-dashoffset: 1; opacity: 0; }
+  20%  { opacity: 1; }
+  to   { stroke-dashoffset: 0; }
+}
+
+/* nó */
+.node {
+  pointer-events: auto;
+  cursor: pointer;
+  outline: none;
+  transition: opacity 0.4s ease;
+}
+.node[data-dimmed='true'] { opacity: 0.4; }
+
+.hit { fill: transparent; pointer-events: all; }
+
+.appear {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: appear 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: var(--appear-delay, 0ms);
+}
+@keyframes appear {
+  from { opacity: 0; transform: scale(0.3); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+/* a transição estrela ⇄ círculo quando `data-done` muda */
+.starLayer,
+.doneLayer {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+.node[data-done='true'] .starLayer { opacity: 0; transform: scale(0.4); }
+.node[data-done='false'] .doneLayer { opacity: 0; transform: scale(0.4); }
+.node[data-done='false']:hover .starLayer,
+.node[data-selected='true'][data-done='false'] .starLayer { transform: scale(1.15); }
+.node[data-done='true']:hover .doneLayer,
+.node[data-selected='true'][data-done='true'] .doneLayer { transform: scale(1.18); }
+
+/* estrela: piscar leve (duração/atraso sorteados por estrela via --tw-*) */
+.twinkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: twinkle var(--tw-dur, 4s) ease-in-out var(--tw-delay, 0s) infinite;
+}
+@keyframes twinkle {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.7; transform: scale(0.93); }
+}
+.starCore { fill: var(--star-core); }
+
+/* concluída: pulso bem sutil */
+.pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pulse 5s ease-in-out var(--pulse-delay, 0s) infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 0.88; transform: scale(1); }
+  50%      { opacity: 1; transform: scale(1.07); }
+}
+.doneCore { fill: var(--done-core); }
+.halo { fill: var(--done-halo); stroke: var(--done-halo-stroke); stroke-width: 0.75; }
+
+/* anel de seleção/foco */
+.selectRing {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.55);
+  stroke-width: 1;
+  stroke-dasharray: 2 5;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: opacity 0.3s ease;
+}
+.node[data-selected='true'] .selectRing {
+  opacity: 1;
+  animation: spin 18s linear infinite;
+}
+.node:focus-visible .selectRing { opacity: 1; stroke: var(--star-focus); stroke-dasharray: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ───────────── Movimento reduzido ───────────── */
+@media (prefers-reduced-motion: reduce) {
+  .blob, .appear, .twinkle, .pulse, .line, .node[data-selected='true'] .selectRing {
+    animation: none;
+  }
+  .starLayer, .doneLayer { transition: none; }
+}
+</file>
+
+<file path="src/components/constellation/ConstellationLayer.tsx">
+'use client'
+
+import { useCallback, useId, useMemo, useState } from 'react'
+import { useElementSize } from '@/hooks/useElementSize'
+import { useSkyLayout } from '@/hooks/useSkyLayout'
+import { getAppearance } from '@/lib/constellation/appearance'
+import { APPEAR, STAR } from '@/lib/constellation/config'
+import { buildConstellations } from '@/lib/constellation/graph'
+import type { Point, SkyLink, SkyTask } from '@/lib/constellation/types'
+import { formatDueLabel } from '@/lib/domain/dates'
+import { StarDefs, makeSkyIds } from './StarDefs'
+import { StarNode } from './StarNode'
+import { StarTooltip } from './StarTooltip'
+import styles from './constellation.module.css'
+
+interface Props {
+  tasks: SkyTask[]
+  links: SkyLink[]
+  selectedId: string | null
+  onSelect: (id: string | null) => void
+  /** "Agora" vindo do pai (mantém a renderização pura e testável). */
+  now: number
+}
+
+/** Recua os dois extremos para a linha não encostar nas estrelas. */
+function shorten(a: Point, b: Point, inset: number): [Point, Point] | null {
+  const dx = b.x - a.x
+  const dy = b.y - a.y
+  const len = Math.hypot(dx, dy)
+  if (len <= inset * 2 + 4) return null
+  const ux = dx / len
+  const uy = dy / len
+  return [
+    { x: a.x + ux * inset, y: a.y + uy * inset },
+    { x: b.x - ux * inset, y: b.y - uy * inset },
+  ]
+}
+
+/**
+ * Camada SVG com as constelações: linhas entre tasks ligadas + uma estrela por task.
+ * Ocupa o pai inteiro (absolute inset-0); só os nós recebem ponteiro.
+ */
+export function ConstellationLayer({ tasks, links, selectedId, onSelect, now }: Props) {
+  const [ref, { width, height }] = useElementSize<HTMLDivElement>()
+  const ids = makeSkyIds(useId())
+  const [hoveredId, setHoveredId] = useState<string | null>(null)
+
+  const constellations = useMemo(() => buildConstellations(tasks, links), [tasks, links])
+  const positions = useSkyLayout(constellations, width, height)
+  const taskById = useMemo(() => new Map(tasks.map((t) => [t.id, t])), [tasks])
+
+  // por task: a que constelação pertence e quando "nasce" na animação de formação
+  const meta = useMemo(() => {
+    const m = new Map<string, { cid: string; delay: number }>()
+    constellations.forEach((c, ci) =>
+      c.taskIds.forEach((id, i) =>
+        m.set(id, {
+          cid: c.id,
+          delay: APPEAR.baseMs + ci * APPEAR.constellationStaggerMs + i * APPEAR.nodeStaggerMs,
+        }),
+      ),
+    )
+    return m
+  }, [constellations])
+
+  const activeId = hoveredId ?? selectedId
+  const activeCid = activeId ? (meta.get(activeId)?.cid ?? null) : null
+
+  const handleSelect = useCallback(
+    (id: string) => onSelect(id === selectedId ? null : id),
+    [onSelect, selectedId],
+  )
+
+  const ready = width > 0 && height > 0
+  const px = (id: string): Point | null => {
+    const p = positions[id]
+    return p ? { x: p.x * width, y: p.y * height } : null
+  }
+
+  const hovered = hoveredId ? taskById.get(hoveredId) : undefined
+  const hoveredPoint = hoveredId ? px(hoveredId) : null
+
+  return (
+    <div ref={ref} className={styles.layer}>
+      {ready && (
+        <svg
+          className={styles.svg}
+          width={width}
+          height={height}
+          viewBox={`0 0 ${width} ${height}`}
+          role="group"
+          aria-label="Constelações de tarefas"
+        >
+          <StarDefs ids={ids} />
+
+          <g>
+            {constellations.flatMap((c) =>
+              c.edges.map((e) => {
+                const a = px(e.from)
+                const b = px(e.to)
+                if (!a || !b) return null
+                const seg = shorten(a, b, STAR.linkInset)
+                if (!seg) return null
+                const lit = taskById.get(e.from)?.status === 'DONE' && taskById.get(e.to)?.status === 'DONE'
+                const delay = Math.max(
+                  0,
+                  Math.max(meta.get(e.from)?.delay ?? 0, meta.get(e.to)?.delay ?? 0) - 260,
+                )
+                return (
+                  <path
+                    key={`${e.from}-${e.to}`}
+                    d={`M${seg[0].x.toFixed(1)} ${seg[0].y.toFixed(1)}L${seg[1].x.toFixed(1)} ${seg[1].y.toFixed(1)}`}
+                    pathLength={1}
+                    className={styles.line}
+                    data-lit={lit}
+                    data-dimmed={activeCid !== null && activeCid !== c.id}
+                    style={{ animationDelay: `${Math.round(delay)}ms` }}
+                  />
+                )
+              }),
+            )}
+          </g>
+
+          <g>
+            {constellations.flatMap((c) => c.taskIds).map((id) => {
+              const task = taskById.get(id)
+              const p = px(id)
+              if (!task || !p) return null
+              const ap = getAppearance(task, now)
+              const m = meta.get(id)!
+              return (
+                <StarNode
+                  key={id}
+                  id={id}
+                  x={p.x}
+                  y={p.y}
+                  done={ap.done}
+                  overdue={ap.overdue}
+                  spikeRadius={ap.spikeRadius}
+                  glowRadius={ap.glowRadius}
+                  glowOpacity={ap.glowOpacity}
+                  appearDelay={m.delay}
+                  selected={selectedId === id}
+                  dimmed={activeCid !== null && activeCid !== m.cid}
+                  ariaLabel={`${task.title}. ${formatDueLabel(task.dueAt, now, ap.done)}`}
+                  ids={ids}
+                  onSelect={handleSelect}
+                  onHover={setHoveredId}
+                />
+              )
+            })}
+          </g>
+        </svg>
+      )}
+
+      {hovered && hoveredPoint && (
+        <StarTooltip
+          title={hovered.title}
+          subtitle={[hovered.areaName, formatDueLabel(hovered.dueAt, now, hovered.status === 'DONE')]
+            .filter(Boolean)
+            .join(' · ')}
+          x={hoveredPoint.x}
+          y={hoveredPoint.y}
+          containerWidth={width}
+        />
+      )}
+    </div>
+  )
+}
+</file>
+
+<file path="src/components/constellation/SkyBackdrop.tsx">
+import type { CSSProperties } from 'react'
+import { SKY_BLOBS } from '@/lib/constellation/config'
+import styles from './constellation.module.css'
+
+type CSSVars = CSSProperties & Record<`--${string}`, string | number>
+
+/**
+ * Céu preto + blurs azuis. Sem JS: gradientes radiais (baratos) que derivam devagar.
+ * O parallax chega por CSS (`--par-x/--par-y`, definidos por useParallax num elemento pai).
+ */
+export function SkyBackdrop() {
+  return (
+    <div aria-hidden className={styles.backdrop}>
+      {SKY_BLOBS.map((b) => (
+        <div
+          key={b.id}
+          className={styles.blobWrap}
+          style={
+            {
+              left: `${b.x}%`,
+              top: `${b.y}%`,
+              width: `${b.size}vmax`,
+              height: `${b.size}vmax`,
+              '--depth': b.depth,
+            } as CSSVars
+          }
+        >
+          <div
+            className={styles.blob}
+            style={
+              {
+                background: `radial-gradient(closest-side, rgba(${b.rgb}, ${b.alpha}) 0%, rgba(${b.rgb}, ${(b.alpha * 0.55).toFixed(3)}) 38%, rgba(${b.rgb}, ${(b.alpha * 0.18).toFixed(3)}) 68%, rgba(${b.rgb}, 0) 100%)`,
+                '--drift-dur': `${b.drift}s`,
+              } as CSSVars
+            }
+          />
+        </div>
+      ))}
+      <div className={styles.vignette} />
+    </div>
+  )
+}
+</file>
+
+<file path="src/components/constellation/SkyScene.tsx">
+'use client'
+
+import { useRef, type ReactNode } from 'react'
+import { useParallax } from '@/hooks/useParallax'
+import { SkyBackdrop } from './SkyBackdrop'
+import { StarField } from './StarField'
+
+interface Props {
+  /** Camadas por cima do céu (constelações, HUD...). */
+  children?: ReactNode
+  /** Clique no céu vazio (ex.: limpar seleção). */
+  onBackgroundClick?: () => void
+}
+
+/**
+ * O "palco": fundo preto/azul + estrelas do cenário + parallax compartilhado.
+ * Ordem das camadas (de trás pra frente): SkyBackdrop → StarField → children.
+ */
+export function SkyScene({ children, onBackgroundClick }: Props) {
+  const backdropRef = useRef<HTMLDivElement>(null)
+  const parallax = useParallax(backdropRef)
+
+  return (
+    <div
+      className="absolute inset-0 overflow-hidden"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onBackgroundClick?.()
+      }}
+    >
+      {/* as variáveis --par-x/--par-y só afetam os blurs (evita recalcular estilo do SVG todo) */}
+      <div ref={backdropRef} className="pointer-events-none absolute inset-0">
+        <SkyBackdrop />
+      </div>
+      <div className="pointer-events-none absolute inset-0">
+        <StarField parallax={parallax} />
+      </div>
+      {children}
+    </div>
+  )
+}
+</file>
+
+<file path="src/components/constellation/StarDefs.tsx">
+import { spikePath } from '@/lib/constellation/starShape'
+
+/** IDs dos gradientes/formas, únicos por instância do SVG. */
+export interface SkyIds {
+  glow: string
+  glowOverdue: string
+  spike: string
+  spikeOverdue: string
+  doneGlow: string
+  spikes: string
+}
+
+export function makeSkyIds(base: string): SkyIds {
+  const b = base.replace(/[^a-zA-Z0-9_-]/g, '')
+  return {
+    glow: `${b}-glow`,
+    glowOverdue: `${b}-glow-od`,
+    spike: `${b}-spike`,
+    spikeOverdue: `${b}-spike-od`,
+    doneGlow: `${b}-done-glow`,
+    spikes: `${b}-spikes`,
+  }
+}
+
+const SPIKES_D = spikePath()
+
+const stop = (offset: string, color: string, opacity: number) => (
+  <stop offset={offset} style={{ stopColor: color, stopOpacity: opacity }} />
+)
+
+/**
+ * Gradientes e forma compartilhados. As cores vêm de CSS variables (globals.css).
+ * Variantes "overdue" existem porque var() em <defs> resolve no <defs>, não na estrela que usa.
+ */
+export function StarDefs({ ids }: { ids: SkyIds }) {
+  return (
+    <defs>
+      {/* brilho difuso atrás da estrela (o "blur" branco) */}
+      <radialGradient id={ids.glow}>
+        {stop('0%', 'var(--star-glow)', 0.65)}
+        {stop('35%', 'var(--star-glow)', 0.2)}
+        {stop('100%', 'var(--star-glow)', 0)}
+      </radialGradient>
+      <radialGradient id={ids.glowOverdue}>
+        {stop('0%', 'var(--star-glow-overdue)', 0.65)}
+        {stop('35%', 'var(--star-glow-overdue)', 0.2)}
+        {stop('100%', 'var(--star-glow-overdue)', 0)}
+      </radialGradient>
+
+      {/* pontas: branco no centro → amarelado → transparente nas pontas */}
+      <radialGradient id={ids.spike}>
+        {stop('0%', 'var(--star-spike-core)', 1)}
+        {stop('30%', 'var(--star-spike-mid)', 0.85)}
+        {stop('100%', 'var(--star-spike-rim)', 0)}
+      </radialGradient>
+      <radialGradient id={ids.spikeOverdue}>
+        {stop('0%', 'var(--star-spike-core)', 1)}
+        {stop('30%', 'var(--star-spike-mid-overdue)', 0.85)}
+        {stop('100%', 'var(--star-spike-rim-overdue)', 0)}
+      </radialGradient>
+
+      {/* brilho azul bem discreto da task concluída */}
+      <radialGradient id={ids.doneGlow}>
+        {stop('0%', 'var(--done-glow)', 0.35)}
+        {stop('100%', 'var(--done-glow)', 0)}
+      </radialGradient>
+
+      <path id={ids.spikes} d={SPIKES_D} />
+    </defs>
+  )
+}
+</file>
+
+<file path="src/components/constellation/StarField.tsx">
+'use client'
+
+import { useEffect, useRef, type RefObject } from 'react'
+import type { ParallaxState } from '@/hooks/useParallax'
+import { STARFIELD } from '@/lib/constellation/config'
+import { createRng, range } from '@/lib/constellation/random'
+
+interface Star {
+  x: number
+  y: number
+  r: number
+  alpha: number
+  layer: number
+  /** 0 = não pisca. */
+  twinkleSpeed: number
+  phase: number
+}
+
+function generateStars(w: number, h: number): Star[] {
+  const rng = createRng(STARFIELD.seed)
+  const total = Math.min(
+    STARFIELD.maxStars,
+    Math.max(STARFIELD.minStars, Math.round((w * h) / STARFIELD.areaPerStar)),
+  )
+  const stars: Star[] = []
+  STARFIELD.layers.forEach((layer, li) => {
+    const margin = layer.depth + 4 // folga para o parallax nunca mostrar "borda vazia"
+    const count = Math.round(total * layer.share)
+    for (let i = 0; i < count; i++) {
+      stars.push({
+        x: range(rng, -margin, w + margin),
+        y: range(rng, -margin, h + margin),
+        r: range(rng, layer.radius[0], layer.radius[1]),
+        alpha: range(rng, layer.alpha[0], layer.alpha[1]),
+        layer: li,
+        twinkleSpeed: rng() < layer.twinkleShare ? range(rng, 0.4, 1.2) : 0,
+        phase: rng() * Math.PI * 2,
+      })
+    }
+  })
+  return stars
+}
+
+/**
+ * Pontos brancos quase imperceptíveis do cenário, em 3 camadas de profundidade.
+ * Canvas 2D (centenas de pontos): parallax pelo ponteiro, deriva lenta e piscar discreto.
+ */
+export function StarField({ parallax }: { parallax: RefObject<ParallaxState> }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    const ctx = canvas?.getContext('2d')
+    if (!canvas || !ctx) return
+
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    let w = 0
+    let h = 0
+    let stars: Star[] = []
+    let raf = 0
+    const start = performance.now()
+
+    const draw = (now: number) => {
+      const t = reduced ? 0 : (now - start) / 1000
+      const px = reduced ? 0 : parallax.current.x
+      const py = reduced ? 0 : parallax.current.y
+
+      ctx.clearRect(0, 0, w, h)
+      ctx.fillStyle = '#fff'
+
+      for (const s of stars) {
+        const layer = STARFIELD.layers[s.layer]
+        const margin = layer.depth + 4
+        const spanX = w + margin * 2
+        const spanY = h + margin * 2
+
+        // deriva lenta com "wrap" + deslocamento de parallax (câmera vai p/ o lado do mouse)
+        let x = ((((s.x + margin + layer.drift * t) % spanX) + spanX) % spanX) - margin
+        let y = ((((s.y + margin + layer.drift * 0.4 * t) % spanY) + spanY) % spanY) - margin
+        x -= px * layer.depth
+        y -= py * layer.depth
+
+        const twinkle = s.twinkleSpeed > 0 ? 0.65 + 0.35 * Math.sin(t * s.twinkleSpeed + s.phase) : 1
+        ctx.globalAlpha = s.alpha * twinkle
+        ctx.beginPath()
+        ctx.arc(x, y, s.r, 0, Math.PI * 2)
+        ctx.fill()
+      }
+    }
+
+    const loop = (now: number) => {
+      draw(now)
+      raf = requestAnimationFrame(loop)
+    }
+
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect()
+      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      w = rect.width
+      h = rect.height
+      canvas.width = Math.max(1, Math.round(w * dpr))
+      canvas.height = Math.max(1, Math.round(h * dpr))
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      stars = generateStars(w, h)
+      if (reduced) draw(start)
+    }
+
+    const observer = new ResizeObserver(resize)
+    observer.observe(canvas)
+    resize()
+    if (!reduced) raf = requestAnimationFrame(loop)
+
+    return () => {
+      cancelAnimationFrame(raf)
+      observer.disconnect()
+    }
+  }, [parallax])
+
+  return <canvas ref={canvasRef} aria-hidden className="absolute inset-0 h-full w-full" />
+}
+</file>
+
+<file path="src/components/constellation/StarNode.tsx">
+'use client'
+
+import { memo, type CSSProperties, type KeyboardEvent } from 'react'
+import { STAR, SPIKE_SHAPE } from '@/lib/constellation/config'
+import { createRng, range } from '@/lib/constellation/random'
+import type { SkyIds } from './StarDefs'
+import styles from './constellation.module.css'
+
+type CSSVars = CSSProperties & Record<`--${string}`, string | number>
+
+export interface StarNodeProps {
+  id: string
+  x: number
+  y: number
+  done: boolean
+  overdue: boolean
+  spikeRadius: number
+  glowRadius: number
+  glowOpacity: number
+  /** Atraso (ms) da animação de "formação" da constelação. */
+  appearDelay: number
+  selected: boolean
+  dimmed: boolean
+  ariaLabel: string
+  ids: SkyIds
+  onSelect: (id: string) => void
+  onHover: (id: string | null) => void
+}
+
+/**
+ * Uma task no céu.
+ *  - A concluir: estrela de pontas (amarelada → branca) com brilho difuso atrás, piscando leve.
+ *  - Concluída: círculo pulsando bem de leve, com halo azul escuro translúcido.
+ * As duas versões ficam montadas; o CSS faz a transição entre elas quando `done` muda.
+ */
+function StarNodeBase({
+  id, x, y, done, overdue, spikeRadius, glowRadius, glowOpacity, appearDelay,
+  selected, dimmed, ariaLabel, ids, onSelect, onHover,
+}: StarNodeProps) {
+  // "acaso" estável por task: duração/atraso do piscar e leve rotação
+  const rng = createRng(id)
+  const twinkleDur = range(rng, STAR.twinkleSeconds[0], STAR.twinkleSeconds[1])
+  const twinkleDelay = range(rng, 0, 4)
+  const rotation = range(rng, -STAR.rotationJitterDeg, STAR.rotationJitterDeg)
+  const pulseDelay = range(rng, 0, 4)
+
+  const spikeScale = spikeRadius / SPIKE_SHAPE.radius
+
+  const onKeyDown = (e: KeyboardEvent<SVGGElement>) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      onSelect(id)
+    }
+  }
+
+  return (
+    <g
+      className={styles.node}
+      transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}
+      data-done={done}
+      data-overdue={overdue}
+      data-selected={selected}
+      data-dimmed={dimmed}
+      role="button"
+      tabIndex={0}
+      aria-label={ariaLabel}
+      aria-pressed={selected}
+      onPointerEnter={() => onHover(id)}
+      onPointerLeave={() => onHover(null)}
+      onFocus={() => onHover(id)}
+      onBlur={() => onHover(null)}
+      onClick={() => onSelect(id)}
+      onKeyDown={onKeyDown}
+    >
+      <circle className={styles.hit} r={STAR.hitRadius} />
+
+      <g
+        className={styles.appear}
+        style={{ '--appear-delay': `${Math.round(appearDelay)}ms` } as CSSVars}
+      >
+        {/* ── a concluir: estrela de pontas ── */}
+        <g className={styles.starLayer}>
+          <g
+            className={styles.twinkle}
+            style={{ '--tw-dur': `${twinkleDur.toFixed(2)}s`, '--tw-delay': `${twinkleDelay.toFixed(2)}s` } as CSSVars}
+          >
+            <circle r={glowRadius} fill={`url(#${overdue ? ids.glowOverdue : ids.glow})`} opacity={glowOpacity} />
+            <use
+              href={`#${ids.spikes}`}
+              transform={`rotate(${rotation.toFixed(1)}) scale(${spikeScale.toFixed(3)})`}
+              fill={`url(#${overdue ? ids.spikeOverdue : ids.spike})`}
+            />
+            <circle r={STAR.pending.coreRadius} className={styles.starCore} />
+          </g>
+        </g>
+
+        {/* ── concluída: círculo pulsando + halo azul escuro ── */}
+        <g className={styles.doneLayer}>
+          <circle r={STAR.done.haloRadius * 2} fill={`url(#${ids.doneGlow})`} />
+          <circle r={STAR.done.haloRadius} className={styles.halo} />
+          <g className={styles.pulse} style={{ '--pulse-delay': `${pulseDelay.toFixed(2)}s` } as CSSVars}>
+            <circle r={STAR.done.coreRadius} className={styles.doneCore} />
+          </g>
+        </g>
+      </g>
+
+      <circle r={STAR.hitRadius - 2} className={styles.selectRing} />
+    </g>
+  )
+}
+
+export const StarNode = memo(StarNodeBase)
+</file>
+
+<file path="src/components/constellation/StarTooltip.tsx">
+interface Props {
+  title: string
+  subtitle: string
+  /** Âncora (px, dentro da camada). */
+  x: number
+  y: number
+  /** Largura da camada, para não vazar pela lateral. */
+  containerWidth: number
+}
+
+/** Rótulo flutuante ao passar o mouse / focar numa estrela. */
+export function StarTooltip({ title, subtitle, x, y, containerWidth }: Props) {
+  const left = Math.min(Math.max(x, 110), Math.max(110, containerWidth - 110))
+  return (
+    <div
+      role="tooltip"
+      className="glass pointer-events-none absolute z-20 w-max max-w-[220px] -translate-x-1/2 -translate-y-full rounded-xl px-3 py-2"
+      style={{ left, top: y - 28 }}
+    >
+      <p className="text-[13px] leading-snug text-white/90">{title}</p>
+      <p className="mt-0.5 text-[11px] text-sky-200/60">{subtitle}</p>
+    </div>
+  )
+}
+</file>
+
+<file path="src/components/tasks/SkyHeader.tsx">
+interface Props {
+  pending: number
+  done: number
+  constellations: number
+}
+
+function Stat({ value, label }: { value: number; label: string }) {
+  return (
+    <div className="flex items-baseline gap-1.5">
+      <dd className="font-display text-lg leading-none text-white/90">{value}</dd>
+      <dt className="text-[11px] text-slate-400">{label}</dt>
+    </div>
+  )
+}
+
+/** Título + contadores. O wrapper ignora o ponteiro para não bloquear o céu. */
+export function SkyHeader({ pending, done, constellations }: Props) {
+  return (
+    <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-wrap items-start justify-between gap-4 p-5 sm:p-8">
+      <div>
+        <p className="text-[11px] uppercase tracking-[0.3em] text-sky-200/50">Constellar</p>
+        <h1 className="font-display text-3xl text-white/90 sm:text-4xl">Seu céu</h1>
+      </div>
+      <dl className="glass pointer-events-auto flex gap-5 rounded-full px-5 py-2.5">
+        <Stat value={pending} label="a concluir" />
+        <Stat value={done} label="concluídas" />
+        <Stat value={constellations} label="constelações" />
+      </dl>
+    </header>
+  )
+}
+</file>
+
+<file path="src/components/tasks/SkyLegend.tsx">
+/** Legenda discreta no canto (escondida em telas pequenas). */
+export function SkyLegend() {
+  return (
+    <ul className="pointer-events-none absolute bottom-6 left-8 z-10 hidden gap-5 text-[11px] text-slate-400 sm:flex">
+      <li className="flex items-center gap-2">
+        <span aria-hidden className="text-base leading-none text-amber-100">✦</span> a concluir
+      </li>
+      <li className="flex items-center gap-2">
+        <span aria-hidden className="inline-block size-2.5 rounded-full bg-sky-200 ring-4 ring-blue-900/60" /> concluída
+      </li>
+      <li className="flex items-center gap-2">
+        <span aria-hidden className="text-base leading-none text-red-300">✦</span> atrasada
+      </li>
+    </ul>
+  )
+}
+</file>
+
+<file path="src/components/tasks/TaskDetailCard.tsx">
+import { formatDueDate, formatDueLabel } from '@/lib/domain/dates'
+import type { SkyTask } from '@/lib/constellation/types'
+
+interface Props {
+  task: SkyTask
+  now: number
+  onToggleDone: (id: string) => void
+  onClose: () => void
+}
+
+/** Detalhe da task selecionada. Por enquanto só alterna concluída/reaberta (estado local). */
+export function TaskDetailCard({ task, now, onToggleDone, onClose }: Props) {
+  const done = task.status === 'DONE'
+  return (
+    <section
+      aria-label={`Detalhes: ${task.title}`}
+      className="glass pointer-events-auto absolute bottom-6 left-1/2 z-20 w-[min(92vw,440px)] -translate-x-1/2 rounded-2xl p-4"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          {task.areaName && (
+            <p className="text-[11px] uppercase tracking-[0.2em] text-sky-200/50">{task.areaName}</p>
+          )}
+          <h2 className="mt-0.5 font-display text-xl leading-tight text-white/90">{task.title}</h2>
+          <p className="mt-1 text-xs text-slate-400">
+            {formatDueLabel(task.dueAt, now, done)}
+            {task.dueAt && !done ? ` · ${formatDueDate(task.dueAt)}` : ''}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Fechar"
+          className="rounded-full px-2 text-lg leading-none text-slate-400 transition hover:text-white"
+        >
+          ×
+        </button>
+      </div>
+      <button
+        type="button"
+        onClick={() => onToggleDone(task.id)}
+        className="mt-4 w-full rounded-xl border border-white/10 bg-white/[0.06] py-2 text-sm text-white/90 transition hover:bg-white/10"
+      >
+        {done ? 'Reabrir tarefa' : 'Concluir tarefa'}
+      </button>
+    </section>
+  )
+}
+</file>
+
+<file path="src/components/tasks/TasksScene.test.tsx">
+// @vitest-environment jsdom
+import { describe, expect, it, vi, beforeAll } from 'vitest'
+import { act, render, fireEvent } from '@testing-library/react'
+import { TasksScene } from '@/components/tasks/TasksScene'
+import { getMockSkyGraph } from '@/lib/mock/sky-tasks'
+
+beforeAll(() => {
+  class RO {
+    cb: ResizeObserverCallback
+    constructor(cb: ResizeObserverCallback) { this.cb = cb }
+    observe(el: Element) {
+      this.cb([{ target: el, contentRect: { width: 1280, height: 800 } } as ResizeObserverEntry], this as unknown as ResizeObserver)
+    }
+    unobserve() {}
+    disconnect() {}
+  }
+  vi.stubGlobal('ResizeObserver', RO)
+  vi.stubGlobal('matchMedia', (q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} }))
+  vi.stubGlobal('requestAnimationFrame', () => 0)
+  vi.stubGlobal('cancelAnimationFrame', () => {})
+  HTMLCanvasElement.prototype.getContext = (() => null) as never
+})
+
+describe('TasksScene', () => {
+  it('renderiza uma estrela por task, linhas e alterna concluída', async () => {
+    const { tasks, links } = getMockSkyGraph()
+    const { container, getByText, getAllByRole } = render(<TasksScene initialTasks={tasks} links={links} />)
+    await act(async () => {})
+    const nodes = container.querySelectorAll('g[role="button"]')
+    expect(nodes.length).toBe(tasks.length)
+    expect(container.querySelectorAll('path[pathLength], path[pathlength]').length).toBe(links.length)
+    expect(container.querySelectorAll('radialGradient, radialgradient').length).toBe(5)
+    const done = [...nodes].filter((n) => n.getAttribute('data-done') === 'true').length
+    expect(done).toBe(tasks.filter((t) => t.status === 'DONE').length)
+
+    // clicar numa estrela abre o card; concluir muda data-done
+    const first = [...nodes].find((n) => n.getAttribute('data-done') === 'false')!
+    await act(async () => { fireEvent.click(first) })
+    await act(async () => { fireEvent.click(getByText('Concluir tarefa')) })
+    const after = [...container.querySelectorAll('g[role="button"]')].filter((n) => n.getAttribute('data-done') === 'true').length
+    expect(after).toBe(done + 1)
+    expect(getAllByRole('button').length).toBeGreaterThan(tasks.length)
+  })
+})
+</file>
+
+<file path="src/components/tasks/TasksScene.tsx">
+'use client'
+
+import { useCallback, useMemo, useState } from 'react'
+import { ConstellationLayer } from '@/components/constellation/ConstellationLayer'
+import { SkyScene } from '@/components/constellation/SkyScene'
+import { buildConstellations } from '@/lib/constellation/graph'
+import type { SkyLink, SkyTask } from '@/lib/constellation/types'
+import { SkyHeader } from './SkyHeader'
+import { SkyLegend } from './SkyLegend'
+import { TaskDetailCard } from './TaskDetailCard'
+
+interface Props {
+  initialTasks: SkyTask[]
+  links: SkyLink[]
+}
+
+/**
+ * Tela de tasks: céu + HUD + detalhe. Client Component porque guarda seleção e estado local.
+ * Quando houver banco: `initialTasks` vem da página (Server Component) e o toggle vira Server Action.
+ */
+export function TasksScene({ initialTasks, links }: Props) {
+  const [tasks, setTasks] = useState(initialTasks)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [now] = useState(() => Date.now())
+
+  const visible = useMemo(() => tasks.filter((t) => t.status !== 'CANCELED'), [tasks])
+  const selected = visible.find((t) => t.id === selectedId) ?? null
+
+  const stats = useMemo(() => {
+    const done = visible.filter((t) => t.status === 'DONE').length
+    return {
+      done,
+      pending: visible.length - done,
+      constellations: buildConstellations(visible, links).length,
+    }
+  }, [visible, links])
+
+  const toggleDone = useCallback((id: string) => {
+    setTasks((prev) =>
+      prev.map((t) => (t.id === id ? { ...t, status: t.status === 'DONE' ? 'PENDING' : 'DONE' } : t)),
+    )
+  }, [])
+
+  return (
+    <main className="relative h-dvh w-full overflow-hidden">
+      <SkyScene onBackgroundClick={() => setSelectedId(null)}>
+        <ConstellationLayer
+          tasks={visible}
+          links={links}
+          selectedId={selectedId}
+          onSelect={setSelectedId}
+          now={now}
+        />
+      </SkyScene>
+
+      <SkyHeader {...stats} />
+      <SkyLegend />
+
+      {visible.length === 0 && (
+        <p className="pointer-events-none absolute inset-0 grid place-items-center text-sm text-slate-400">
+          Seu céu está vazio. Crie a primeira tarefa para acender uma estrela.
+        </p>
+      )}
+
+      {selected && (
+        <TaskDetailCard
+          task={selected}
+          now={now}
+          onToggleDone={toggleDone}
+          onClose={() => setSelectedId(null)}
+        />
+      )}
+    </main>
+  )
+}
+</file>
+
+<file path="src/components/ui/bento-grid.tsx">
 import { cn } from "@/lib/utils";
 
 export const BentoGrid = ({
@@ -311,7 +1486,7 @@ export const BentoGridItem = ({
 };
 </file>
 
-<file path="components/ui/blur-fade.tsx">
+<file path="src/components/ui/blur-fade.tsx">
 "use client"
 
 import { useRef } from "react"
@@ -408,7 +1583,7 @@ export function BlurFade({
 }
 </file>
 
-<file path="components/ui/button.tsx">
+<file path="src/components/ui/button.tsx">
 import { Button as ButtonPrimitive } from "@base-ui/react/button"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
@@ -468,39 +1643,2024 @@ function Button({
 export { Button, buttonVariants }
 </file>
 
-<file path="lib/utils.ts">
+<file path="src/hooks/useElementSize.ts">
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+
+/** Mede um elemento (px) e atualiza quando ele redimensiona. Começa em 0×0 (SSR-safe). */
+export function useElementSize<T extends HTMLElement>() {
+  const ref = useRef<T>(null)
+  const [size, setSize] = useState({ width: 0, height: 0 })
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const observer = new ResizeObserver(([entry]) => {
+      const width = Math.round(entry.contentRect.width)
+      const height = Math.round(entry.contentRect.height)
+      setSize((prev) => (prev.width === width && prev.height === height ? prev : { width, height }))
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  return [ref, size] as const
+}
+</file>
+
+<file path="src/hooks/useParallax.ts">
+'use client'
+
+import { useEffect, useRef, type RefObject } from 'react'
+import { PARALLAX } from '@/lib/constellation/config'
+
+export interface ParallaxState {
+  /** -1..1, já suavizado. Mouse à direita → x positivo. */
+  x: number
+  y: number
+}
+
+/**
+ * Parallax por ponteiro com suavização. Sem movimento por alguns segundos (ou em telas de toque),
+ * o céu balança sozinho bem de leve.
+ *
+ * - Escreve `--par-x` / `--par-y` (-1..1) no elemento `target` → usado pelos blurs via CSS.
+ * - Devolve um ref com os mesmos valores → lido pelo canvas do StarField a cada frame.
+ * - Respeita `prefers-reduced-motion` (fica parado em 0).
+ */
+export function useParallax(target: RefObject<HTMLElement | null>): RefObject<ParallaxState> {
+  const state = useRef<ParallaxState>({ x: 0, y: 0 })
+
+  useEffect(() => {
+    const el = target.current
+    if (!el) return
+    el.style.setProperty('--par-x', '0')
+    el.style.setProperty('--par-y', '0')
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+    const pointer = { x: 0, y: 0, lastMove: Number.NEGATIVE_INFINITY }
+    const onMove = (e: PointerEvent) => {
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1
+      pointer.y = (e.clientY / window.innerHeight) * 2 - 1
+      pointer.lastMove = performance.now()
+    }
+    window.addEventListener('pointermove', onMove, { passive: true })
+
+    let raf = 0
+    let last = performance.now()
+    const tick = (now: number) => {
+      const dt = Math.min(64, now - last)
+      last = now
+      const idle = now - pointer.lastMove > PARALLAX.idleAfterMs
+      const tx = idle ? Math.sin(now / 9000) * PARALLAX.idleAmplitude : pointer.x
+      const ty = idle ? Math.cos(now / 11000) * PARALLAX.idleAmplitude : pointer.y
+
+      // suavização independente de FPS
+      const k = 1 - Math.pow(1 - PARALLAX.smoothing, dt / 16.67)
+      state.current.x += (tx - state.current.x) * k
+      state.current.y += (ty - state.current.y) * k
+
+      el.style.setProperty('--par-x', state.current.x.toFixed(4))
+      el.style.setProperty('--par-y', state.current.y.toFixed(4))
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('pointermove', onMove)
+    }
+  }, [target])
+
+  return state
+}
+</file>
+
+<file path="src/hooks/useSkyLayout.ts">
+'use client'
+
+import { useEffect, useMemo } from 'react'
+import { layoutConstellations } from '@/lib/constellation/layout'
+import { positionStore } from '@/lib/constellation/positionStore'
+import type { Constellation, Point } from '@/lib/constellation/types'
+
+/**
+ * Posições normalizadas (0..1) de cada task.
+ * Calculado de forma pura a partir das posições já guardadas; o que é novo é sorteado e
+ * gravado no store (efeito) para continuar no mesmo lugar nas próximas renderizações.
+ */
+export function useSkyLayout(
+  constellations: Constellation[],
+  width: number,
+  height: number,
+): Record<string, Point> {
+  const positions = useMemo(
+    () =>
+      width > 0 && height > 0
+        ? layoutConstellations(constellations, { width, height }, positionStore.snapshot())
+        : {},
+    [constellations, width, height],
+  )
+
+  useEffect(() => {
+    if (width > 0 && height > 0) positionStore.commit(positions)
+  }, [positions, width, height])
+
+  return positions
+}
+</file>
+
+<file path="src/lib/constellation/appearance.ts">
+import { STAR } from './config'
+import type { SkyTask } from './types'
+
+const DAY_MS = 86_400_000
+const clamp01 = (n: number) => Math.min(1, Math.max(0, n))
+
+export interface StarAppearance {
+  done: boolean
+  overdue: boolean
+  /** 0 (sem pressa) → 1 (vencendo/atrasada). */
+  urgency: number
+  spikeRadius: number
+  glowRadius: number
+  glowOpacity: number
+}
+
+/** Traduz o estado da task em parâmetros visuais. Prazo perto = brilha mais; atrasada = avermelhada. */
+export function getAppearance(task: SkyTask, now: number): StarAppearance {
+  const done = task.status === 'DONE'
+  const due = task.dueAt ? Date.parse(task.dueAt) : Number.NaN
+  const hasDue = Number.isFinite(due)
+  const days = hasDue ? (due - now) / DAY_MS : Infinity
+
+  const overdue = !done && hasDue && days < 0
+  const urgency = done || !hasDue ? 0 : overdue ? 1 : clamp01(1 - days / STAR.urgencyWindowDays)
+
+  const p = STAR.pending
+  return {
+    done,
+    overdue,
+    urgency,
+    spikeRadius: p.spikeRadius + p.urgencyBonus * urgency,
+    glowRadius: p.glowRadius + 10 * urgency,
+    glowOpacity: Math.min(1, p.glowOpacity + p.glowUrgencyBonus * urgency),
+  }
+}
+</file>
+
+<file path="src/lib/constellation/config.ts">
+/**
+ * Todo o ajuste fino visual do céu mora aqui.
+ * Se algo "não está com a cara certa", mexa nestes números antes de mexer nos componentes.
+ * Cores ficam em CSS variables (src/app/globals.css); aqui só números e formas.
+ */
+
+/* ───────────── Layout (posicionamento das estrelas) ───────────── */
+
+export interface LayoutConfig {
+  /** Área reservada para o HUD, em px (limitada a 22% de cada dimensão). */
+  padding: { top: number; right: number; bottom: number; left: number }
+  /** Distância mínima entre estrelas da MESMA constelação (px, tela de referência). */
+  minStarDistance: number
+  /** Distância mínima entre estrelas de constelações DIFERENTES. */
+  constellationGap: number
+  /** Comprimento permitido de uma ligação entre duas estrelas. */
+  linkDistance: { min: number; max: number }
+  /** Quantas posições sorteadas são avaliadas para cada nova estrela. */
+  candidatesPerStar: number
+  /** Quantos centros sorteados são avaliados para cada nova constelação. */
+  rootCandidates: number
+  /** Tela de referência (menor dimensão, px). Telas menores escalam as distâncias. */
+  referenceSize: number
+  minScale: number
+  maxScale: number
+}
+
+export const SKY_LAYOUT: LayoutConfig = {
+  padding: { top: 110, right: 56, bottom: 150, left: 56 },
+  minStarDistance: 84,
+  constellationGap: 120,
+  linkDistance: { min: 92, max: 168 },
+  candidatesPerStar: 36,
+  rootCandidates: 48,
+  referenceSize: 820,
+  minScale: 0.55,
+  maxScale: 1.2,
+}
+
+/* ───────────── Estrelas das tasks ───────────── */
+
+export const STAR = {
+  /** Task a concluir: estrela de pontas, levemente amarelada → branca, maior. */
+  pending: {
+    spikeRadius: 17,
+    /** Acréscimo no raio quando o prazo está próximo (0..1 × bônus). */
+    urgencyBonus: 7,
+    coreRadius: 2.3,
+    glowRadius: 30,
+    glowOpacity: 0.5,
+    glowUrgencyBonus: 0.35,
+  },
+  /** Task concluída: círculo pulsando + halo azul escuro translúcido, menor. */
+  done: { coreRadius: 3.3, haloRadius: 11.5 },
+  /** Raio da área clicável/hover. */
+  hitRadius: 20,
+  /** Quanto as linhas "recuam" a partir do centro de cada estrela. */
+  linkInset: 13,
+  /** Rotação aleatória (±graus) para as estrelas não ficarem idênticas. */
+  rotationJitterDeg: 12,
+  /** Duração do "piscar" (segundos, sorteada por estrela). */
+  twinkleSeconds: [3, 6] as [number, number],
+  /** Prazo mais perto que isto (dias) começa a "brilhar mais". */
+  urgencyWindowDays: 7,
+}
+
+/** Formato das pontas: 16 pontas — 4 longas (cardeais), 4 médias (diagonais), 8 curtas. */
+export const SPIKE_SHAPE = {
+  spikes: 16,
+  pattern: [1, 0.28, 0.55, 0.28],
+  inner: 0.13,
+  radius: 100,
+}
+
+/** Animação de "formação" das constelações ao carregar. */
+export const APPEAR = {
+  baseMs: 250,
+  constellationStaggerMs: 420,
+  nodeStaggerMs: 230,
+}
+
+/* ───────────── Estrelas do cenário (pontos brancos) ───────────── */
+
+export interface StarLayer {
+  /** Fração das estrelas nesta camada. */
+  share: number
+  /** Deslocamento máximo do parallax (px). Camadas "mais perto" se movem mais. */
+  depth: number
+  radius: [number, number]
+  alpha: [number, number]
+  /** Deriva lenta (px/s). */
+  drift: number
+  /** Fração das estrelas desta camada que piscam. */
+  twinkleShare: number
+}
+
+export const STARFIELD = {
+  seed: 'constellar-sky',
+  /** 1 estrela a cada N px² (1920×1080 ≈ 650 estrelas). */
+  areaPerStar: 3200,
+  minStars: 140,
+  maxStars: 900,
+  layers: [
+    { share: 0.62, depth: 6, radius: [0.35, 0.7], alpha: [0.12, 0.3], drift: 0.6, twinkleShare: 0.15 },
+    { share: 0.28, depth: 14, radius: [0.5, 0.95], alpha: [0.18, 0.4], drift: 1.2, twinkleShare: 0.25 },
+    { share: 0.1, depth: 26, radius: [0.7, 1.25], alpha: [0.25, 0.5], drift: 2.2, twinkleShare: 0.35 },
+  ] as StarLayer[],
+}
+
+/* ───────────── Parallax ───────────── */
+
+export const PARALLAX = {
+  /** 0..1 — quanto menor, mais "pesado/suave" o movimento. */
+  smoothing: 0.06,
+  /** Sem mexer o mouse por este tempo, o céu balança sozinho (útil no celular). */
+  idleAfterMs: 4000,
+  /** Amplitude do balanço automático (0..1 do deslocamento máximo). */
+  idleAmplitude: 0.22,
+}
+
+/* ───────────── Blurs azuis do fundo ───────────── */
+
+export interface SkyBlob {
+  id: string
+  /** Centro, em % da tela. */
+  x: number
+  y: number
+  /** Diâmetro em vmax. */
+  size: number
+  /** rgb "r, g, b" */
+  rgb: string
+  alpha: number
+  /** Deslocamento máximo do parallax (px). */
+  depth: number
+  /** Duração da deriva lenta (s). */
+  drift: number
+}
+
+export const SKY_BLOBS: SkyBlob[] = [
+  { id: 'deep-top-left', x: 14, y: 12, size: 70, rgb: '30, 58, 138', alpha: 0.4, depth: 22, drift: 70 },
+  { id: 'royal-right', x: 86, y: 38, size: 58, rgb: '29, 78, 216', alpha: 0.17, depth: 34, drift: 58 },
+  { id: 'navy-bottom', x: 48, y: 108, size: 90, rgb: '23, 37, 84', alpha: 0.6, depth: 14, drift: 84 },
+  { id: 'indigo-left', x: 6, y: 78, size: 52, rgb: '49, 46, 129', alpha: 0.26, depth: 28, drift: 64 },
+  { id: 'cyan-accent', x: 66, y: 62, size: 34, rgb: '14, 116, 144', alpha: 0.12, depth: 40, drift: 52 },
+]
+</file>
+
+<file path="src/lib/constellation/graph.ts">
+import type { Constellation, SkyLink, SkyTask } from './types'
+
+/**
+ * Agrupa as tasks em constelações (componentes conexos do grafo de ligações).
+ * Task sem ligação = constelação própria. Determinístico (ordenado por id).
+ */
+export function buildConstellations(
+  tasks: readonly SkyTask[],
+  links: readonly SkyLink[],
+): Constellation[] {
+  const known = new Set(tasks.map((t) => t.id))
+  const adjacency = new Map<string, string[]>()
+  for (const id of known) adjacency.set(id, [])
+
+  const seenEdges = new Set<string>()
+  const edges: SkyLink[] = []
+  for (const link of links) {
+    if (link.from === link.to || !known.has(link.from) || !known.has(link.to)) continue
+    const key = link.from < link.to ? `${link.from}|${link.to}` : `${link.to}|${link.from}`
+    if (seenEdges.has(key)) continue
+    seenEdges.add(key)
+    edges.push(link)
+    adjacency.get(link.from)!.push(link.to)
+    adjacency.get(link.to)!.push(link.from)
+  }
+
+  const visited = new Set<string>()
+  const result: Constellation[] = []
+
+  for (const rootId of [...known].sort()) {
+    if (visited.has(rootId)) continue
+
+    const order: string[] = []
+    const queue = [rootId]
+    visited.add(rootId)
+    while (queue.length > 0) {
+      const id = queue.shift()!
+      order.push(id)
+      for (const next of [...adjacency.get(id)!].sort()) {
+        if (visited.has(next)) continue
+        visited.add(next)
+        queue.push(next)
+      }
+    }
+
+    const members = new Set(order)
+    result.push({
+      id: rootId,
+      taskIds: order,
+      edges: edges.filter((e) => members.has(e.from)),
+    })
+  }
+
+  return result
+}
+</file>
+
+<file path="src/lib/constellation/layout.test.ts">
+import { describe, expect, it } from 'vitest'
+import { getMockSkyGraph } from '@/lib/mock/sky-tasks'
+import { SKY_LAYOUT } from './config'
+import { buildConstellations } from './graph'
+import { layoutConstellations, responsiveScale } from './layout'
+import type { Point } from './types'
+
+const SIZE = { width: 1280, height: 800 }
+const NOW = Date.UTC(2026, 11, 20)
+const { tasks, links } = getMockSkyGraph(NOW)
+const constellations = buildConstellations(tasks, links)
+
+const px = (p: Point, s = SIZE) => ({ x: p.x * s.width, y: p.y * s.height })
+const d = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
+
+describe('buildConstellations', () => {
+  it('liga tasks conexas e deixa as soltas sozinhas', () => {
+    const sizes = constellations.map((c) => c.taskIds.length).sort((a, b) => b - a)
+    expect(sizes.slice(0, 5)).toEqual([6, 5, 4, 3, 2])
+    expect(sizes.filter((n) => n === 1)).toHaveLength(7)
+    expect(constellations.reduce((n, c) => n + c.taskIds.length, 0)).toBe(tasks.length)
+  })
+
+  it('ignora ligações inválidas e duplicadas', () => {
+    const c = buildConstellations(
+      [tasks[0], tasks[1]],
+      [
+        { from: tasks[0].id, to: tasks[1].id },
+        { from: tasks[1].id, to: tasks[0].id },
+        { from: tasks[0].id, to: 'inexistente' },
+        { from: tasks[0].id, to: tasks[0].id },
+      ],
+    )
+    expect(c).toHaveLength(1)
+    expect(c[0].edges).toHaveLength(1)
+  })
+})
+
+describe('layoutConstellations', () => {
+  const layout = layoutConstellations(constellations, SIZE)
+
+  it('posiciona todas as tasks dentro da tela', () => {
+    expect(Object.keys(layout)).toHaveLength(tasks.length)
+    for (const p of Object.values(layout)) {
+      expect(p.x).toBeGreaterThan(0)
+      expect(p.x).toBeLessThan(1)
+      expect(p.y).toBeGreaterThan(0)
+      expect(p.y).toBeLessThan(1)
+    }
+  })
+
+  it('mantém distância mínima entre qualquer par de estrelas', () => {
+    const k = responsiveScale(SIZE)
+    const pts = Object.values(layout).map((p) => px(p))
+    let min = Infinity
+    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) min = Math.min(min, d(pts[i], pts[j]))
+    expect(min).toBeGreaterThanOrEqual(SKY_LAYOUT.minStarDistance * k * 0.6)
+  })
+
+  it('é determinístico', () => {
+    expect(layoutConstellations(constellations, SIZE)).toEqual(layout)
+  })
+
+  it('preserva posições fixas e encaixa só o que é novo', () => {
+    const kept = Object.fromEntries(Object.entries(layout).filter(([id]) => id !== 't27' && id !== 't26'))
+    const next = layoutConstellations(constellations, SIZE, kept)
+    for (const [id, p] of Object.entries(kept)) expect(next[id]).toEqual(p)
+    const added = [next['t26'], next['t27']].map((p) => px(p))
+    for (const a of added) for (const [id, p] of Object.entries(kept)) {
+      expect(d(a, px(p)), `${id}`).toBeGreaterThan(SKY_LAYOUT.minStarDistance * responsiveScale(SIZE) * 0.6)
+    }
+  })
+
+  it('funciona em tela pequena', () => {
+    const phone = { width: 390, height: 780 }
+    const l = layoutConstellations(constellations, phone)
+    expect(Object.keys(l)).toHaveLength(tasks.length)
+  })
+})
+</file>
+
+<file path="src/lib/constellation/layout.ts">
+import { SKY_LAYOUT, type LayoutConfig } from './config'
+import { createRng, range, type Rng } from './random'
+import type { Constellation, Point } from './types'
+
+interface Size {
+  width: number
+  height: number
+}
+interface Bounds {
+  left: number
+  top: number
+  right: number
+  bottom: number
+}
+
+const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
+
+const ccw = (a: Point, b: Point, c: Point) => (c.y - a.y) * (b.x - a.x) - (b.y - a.y) * (c.x - a.x)
+
+/** Cruzamento próprio (as pontas encostando não contam). */
+function segmentsCross(a: Point, b: Point, c: Point, d: Point): boolean {
+  return ccw(a, c, d) * ccw(b, c, d) < 0 && ccw(a, b, c) * ccw(a, b, d) < 0
+}
+
+const clampTo = (b: Bounds, p: Point): Point => ({
+  x: Math.min(b.right, Math.max(b.left, p.x)),
+  y: Math.min(b.bottom, Math.max(b.top, p.y)),
+})
+
+export function responsiveScale(size: Size, cfg: LayoutConfig = SKY_LAYOUT): number {
+  const s = Math.min(size.width, size.height) / cfg.referenceSize
+  return Math.min(cfg.maxScale, Math.max(cfg.minScale, s))
+}
+
+/**
+ * Decide onde cada estrela fica.
+ *
+ * - Cada constelação sorteia um centro afastado das demais (best-candidate: de N sorteios, o mais
+ *   longe de tudo) e cresce como uma árvore: cada estrela nasce perto de uma vizinha já posicionada.
+ * - Regras (relaxadas aos poucos se o céu estiver cheio): distância mínima entre estrelas,
+ *   distância maior entre constelações diferentes, e ligações que não se cruzam.
+ * - Determinístico (PRNG com seed). `fixed` mantém posições já decididas: só o que é novo é sorteado.
+ *
+ * Entrada e saída em coordenadas NORMALIZADAS (0..1), independentes do tamanho da tela.
+ */
+export function layoutConstellations(
+  constellations: readonly Constellation[],
+  size: Size,
+  fixed: Readonly<Record<string, Point>> = {},
+  overrides: Partial<LayoutConfig> = {},
+): Record<string, Point> {
+  const cfg: LayoutConfig = { ...SKY_LAYOUT, ...overrides }
+  const { width, height } = size
+  if (width <= 0 || height <= 0) return {}
+
+  const k = responsiveScale(size, cfg)
+  const minStar = cfg.minStarDistance * k
+  const gap = cfg.constellationGap * k
+  const linkMin = cfg.linkDistance.min * k
+  const linkMax = cfg.linkDistance.max * k
+
+  const padX = (p: number) => Math.min(p, width * 0.22)
+  const padY = (p: number) => Math.min(p, height * 0.22)
+  const bounds: Bounds = {
+    left: padX(cfg.padding.left),
+    top: padY(cfg.padding.top),
+    right: width - padX(cfg.padding.right),
+    bottom: height - padY(cfg.padding.bottom),
+  }
+
+  const pos = new Map<string, Point>()
+  const owner = new Map<string, string>()
+  const allEdges = constellations.flatMap((c) => c.edges)
+
+  for (const c of constellations) {
+    for (const id of c.taskIds) {
+      const f = fixed[id]
+      if (f) {
+        pos.set(id, { x: f.x * width, y: f.y * height })
+        owner.set(id, c.id)
+      }
+    }
+  }
+
+  const crosses = (parentId: string, childId: string, p: Point): boolean => {
+    const a = pos.get(parentId)!
+    for (const e of allEdges) {
+      if (e.from === parentId || e.to === parentId || e.from === childId || e.to === childId) continue
+      const s = pos.get(e.from)
+      const t = pos.get(e.to)
+      if (s && t && segmentsCross(a, p, s, t)) return true
+    }
+    return false
+  }
+
+  const pickRoot = (c: Constellation, rng: Rng): Point => {
+    const reach = Math.min(linkMax * Math.min(c.taskIds.length - 1, 3) * 0.6, Math.min(width, height) * 0.2)
+    let inner: Bounds = {
+      left: bounds.left + reach,
+      top: bounds.top + reach,
+      right: bounds.right - reach,
+      bottom: bounds.bottom - reach,
+    }
+    if (inner.right <= inner.left || inner.bottom <= inner.top) inner = bounds
+
+    let best: Point = { x: (inner.left + inner.right) / 2, y: (inner.top + inner.bottom) / 2 }
+    let bestScore = -1
+    for (let i = 0; i < cfg.rootCandidates; i++) {
+      const p = { x: range(rng, inner.left, inner.right), y: range(rng, inner.top, inner.bottom) }
+      let score = Infinity
+      for (const q of pos.values()) score = Math.min(score, dist(p, q))
+      if (score > bestScore) {
+        best = p
+        bestScore = score
+      }
+    }
+    return best
+  }
+
+  const pickChild = (parentId: string, childId: string, cid: string, rng: Rng): Point => {
+    const parent = pos.get(parentId)!
+    const cands: { p: Point; own: number; other: number; crosses: boolean }[] = []
+
+    for (let i = 0; i < cfg.candidatesPerStar; i++) {
+      const angle = rng() * Math.PI * 2
+      const d = range(rng, linkMin, linkMax)
+      const p = clampTo(bounds, { x: parent.x + Math.cos(angle) * d, y: parent.y + Math.sin(angle) * d })
+      let own = Infinity
+      let other = Infinity
+      for (const [id, q] of pos) {
+        if (id === childId) continue
+        const dd = dist(p, q)
+        if (owner.get(id) === cid) own = Math.min(own, dd)
+        else other = Math.min(other, dd)
+      }
+      cands.push({ p, own, other, crosses: crosses(parentId, childId, p) })
+    }
+
+    for (const relax of [1, 0.8, 0.6]) {
+      let best: Point | null = null
+      let bestScore = -Infinity
+      for (const c of cands) {
+        if (c.own < minStar * relax || c.other < gap * relax) continue
+        if (c.crosses && relax > 0.6) continue
+        // prefere espaço livre, com um pouco de acaso para o desenho ficar orgânico
+        const score =
+          Math.min(c.other, gap * 3) + Math.min(c.own, minStar * 3) * 0.5 + rng() * linkMax * 0.8
+        if (score > bestScore) {
+          best = c.p
+          bestScore = score
+        }
+      }
+      if (best) return best
+    }
+
+    // céu lotado: fica com o "menos pior"
+    let fallback = cands[0].p
+    let fallbackScore = -Infinity
+    for (const c of cands) {
+      const score = Math.min(c.own / minStar, c.other / gap)
+      if (score > fallbackScore) {
+        fallback = c.p
+        fallbackScore = score
+      }
+    }
+    return fallback
+  }
+
+  // constelações maiores primeiro (precisam de mais espaço); desempate por id
+  const ordered = [...constellations].sort(
+    (a, b) => b.taskIds.length - a.taskIds.length || (a.id < b.id ? -1 : 1),
+  )
+
+  for (const c of ordered) {
+    const rng = createRng(c.id)
+
+    const adjacency = new Map<string, string[]>()
+    for (const id of c.taskIds) adjacency.set(id, [])
+    for (const e of c.edges) {
+      adjacency.get(e.from)?.push(e.to)
+      adjacency.get(e.to)?.push(e.from)
+    }
+
+    const queue = c.taskIds.filter((id) => pos.has(id))
+    if (queue.length === 0) {
+      const root = c.taskIds[0]
+      pos.set(root, pickRoot(c, rng))
+      owner.set(root, c.id)
+      queue.push(root)
+    }
+
+    const seen = new Set(queue)
+    while (queue.length > 0) {
+      const u = queue.shift()!
+      for (const v of [...(adjacency.get(u) ?? [])].sort()) {
+        if (seen.has(v)) continue
+        seen.add(v)
+        if (!pos.has(v)) {
+          pos.set(v, pickChild(u, v, c.id, rng))
+          owner.set(v, c.id)
+        }
+        queue.push(v)
+      }
+    }
+  }
+
+  const out: Record<string, Point> = {}
+  for (const [id, p] of pos) out[id] = { x: p.x / width, y: p.y / height }
+  return out
+}
+</file>
+
+<file path="src/lib/constellation/positionStore.ts">
+import type { Point } from './types'
+
+/**
+ * Guarda as posições já sorteadas para o céu não "embaralhar" quando uma task nova aparece.
+ *
+ * Hoje: memória + localStorage (só no browser).
+ * Depois: trocar por colunas no banco (Task.skyX / Task.skyY) preenchidas na criação da task.
+ * A interface (snapshot/commit) não muda.
+ */
+
+const KEY = 'constellar:sky-positions:v1'
+
+let memory: Record<string, Point> | null = null
+
+function readStorage(): Record<string, Point> {
+  if (typeof window === 'undefined') return {}
+  try {
+    const raw = window.localStorage.getItem(KEY)
+    return raw ? (JSON.parse(raw) as Record<string, Point>) : {}
+  } catch {
+    return {}
+  }
+}
+
+export const positionStore = {
+  snapshot(): Record<string, Point> {
+    if (memory === null) memory = readStorage()
+    return memory
+  },
+  commit(positions: Record<string, Point>) {
+    memory = positions
+    if (typeof window === 'undefined') return
+    try {
+      window.localStorage.setItem(KEY, JSON.stringify(positions))
+    } catch {
+      /* quota/privado: segue só em memória */
+    }
+  },
+  clear() {
+    memory = {}
+    if (typeof window !== 'undefined') window.localStorage.removeItem(KEY)
+  },
+}
+</file>
+
+<file path="src/lib/constellation/random.ts">
+/** PRNG determinístico: o mesmo seed sempre gera o mesmo "acaso" (layout estável entre renders). */
+
+export type Rng = () => number
+
+/** FNV-1a 32 bits. */
+export function hashString(input: string): number {
+  let h = 0x811c9dc5
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i)
+    h = Math.imul(h, 0x01000193)
+  }
+  return h >>> 0
+}
+
+/** mulberry32 */
+export function createRng(seed: number | string): Rng {
+  let a = typeof seed === 'string' ? hashString(seed) : seed >>> 0
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = a
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+export const range = (rng: Rng, min: number, max: number) => min + (max - min) * rng()
+</file>
+
+<file path="src/lib/constellation/starShape.ts">
+import { SPIKE_SHAPE } from './config'
+
+interface SpikeShape {
+  spikes: number
+  pattern: number[]
+  inner: number
+  radius: number
+}
+
+const pt = (angle: number, r: number) => `${(Math.cos(angle) * r).toFixed(2)} ${(Math.sin(angle) * r).toFixed(2)}`
+
+/**
+ * Path de uma estrela de pontas finas centrada em (0,0).
+ * `pattern` se repete em volta: [1, .28, .55, .28] = ponta longa, curta, média, curta.
+ */
+export function spikePath({ spikes, pattern, inner, radius }: SpikeShape = SPIKE_SHAPE): string {
+  const step = (Math.PI * 2) / spikes
+  const pts: string[] = []
+  for (let i = 0; i < spikes; i++) {
+    const angle = -Math.PI / 2 + i * step
+    pts.push(pt(angle, radius * pattern[i % pattern.length]))
+    pts.push(pt(angle + step / 2, radius * inner))
+  }
+  return `M${pts.join('L')}Z`
+}
+</file>
+
+<file path="src/lib/constellation/types.ts">
+/**
+ * Tipos do "céu". São independentes do Prisma de propósito:
+ * a camada visual não conhece o banco, só recebe SkyTask/SkyLink.
+ * O adaptador Task (Prisma) → SkyTask fica em lib/constellation/adapters (próximo passo).
+ */
+
+export type SkyTaskStatus = 'PENDING' | 'IN_PROGRESS' | 'DONE' | 'CANCELED'
+export type SkyAreaKind = 'ACADEMIC' | 'WORK' | 'PERSONAL'
+
+export interface SkyTask {
+  id: string
+  title: string
+  status: SkyTaskStatus
+  /** ISO 8601 (UTC). */
+  dueAt: string | null
+  areaName?: string
+  areaKind?: SkyAreaKind
+}
+
+/** Ligação entre duas tasks. Tasks ligadas (direta ou indiretamente) formam uma constelação. */
+export interface SkyLink {
+  from: string
+  to: string
+}
+
+export interface Point {
+  x: number
+  y: number
+}
+
+/** Componente conexo do grafo de tasks. Uma task sem ligações é uma constelação de 1 estrela. */
+export interface Constellation {
+  /** Menor id entre os membros — estável enquanto o grupo não muda. */
+  id: string
+  /** Ordem de busca em largura a partir do id mais baixo (usada na animação de "formação"). */
+  taskIds: string[]
+  edges: SkyLink[]
+}
+</file>
+
+<file path="src/lib/domain/dates.ts">
+/**
+ * Helpers de data. ATENÇÃO: ainda NÃO são conscientes de timezone do usuário.
+ * Na semana 2 (docs/projeto) isto vira timezone-aware (User.timezone) com testes de borda.
+ */
+
+const HOUR_MS = 3_600_000
+const DAY_MS = 86_400_000
+
+export function formatDueLabel(dueAt: string | null, now: number, done = false): string {
+  if (done) return 'Concluída'
+  if (!dueAt) return 'Sem prazo'
+
+  const diff = Date.parse(dueAt) - now
+  if (Number.isNaN(diff)) return 'Sem prazo'
+
+  if (diff < 0) {
+    const days = Math.ceil(-diff / DAY_MS)
+    if (-diff < HOUR_MS) return 'Atrasada'
+    return days === 1 ? 'Atrasada há 1 dia' : `Atrasada há ${days} dias`
+  }
+  if (diff < DAY_MS) return `Vence em ${Math.max(1, Math.round(diff / HOUR_MS))} h`
+  const days = Math.ceil(diff / DAY_MS)
+  return days === 1 ? 'Vence em 1 dia' : `Vence em ${days} dias`
+}
+
+export function formatDueDate(dueAt: string | null): string {
+  if (!dueAt) return '—'
+  return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(dueAt))
+}
+</file>
+
+<file path="src/lib/generated/prisma/internal/class.ts">
+/* !!! This is code generated by Prisma. Do not edit directly. !!! */
+/* eslint-disable */
+// biome-ignore-all lint: generated file
+// @ts-nocheck 
+/*
+ * WARNING: This is an internal file that is subject to change!
+ *
+ * 🛑 Under no circumstances should you import this file directly! 🛑
+ *
+ * Please import the `PrismaClient` class from the `client.ts` file instead.
+ */
+
+import * as runtime from "@prisma/client/runtime/client"
+import type * as Prisma from "./prismaNamespace"
+
+
+const config: runtime.GetPrismaClientConfig = {
+  "previewFeatures": [],
+  "clientVersion": "7.10.1",
+  "engineVersion": "d1b3f377ca835d73fd50954a5e22128b9ebdd6b8",
+  "activeProvider": "postgresql",
+  "inlineSchema": "generator client {\n  provider = \"prisma-client\"\n  output   = \"../src/lib/generated/prisma\"\n}\n\ndatasource db {\n  provider = \"postgresql\"\n}\n",
+  "runtimeDataModel": {
+    "models": {},
+    "enums": {},
+    "types": {}
+  },
+  "parameterizationSchema": {
+    "strings": [],
+    "graph": ""
+  }
+}
+
+config.runtimeDataModel = JSON.parse("{\"models\":{},\"enums\":{},\"types\":{}}")
+config.parameterizationSchema = {
+  strings: JSON.parse("[]"),
+  graph: "AAAA"
+}
+
+async function decodeBase64AsWasm(wasmBase64: string): Promise<WebAssembly.Module> {
+  const { Buffer } = await import('node:buffer')
+  const wasmArray = Buffer.from(wasmBase64, 'base64')
+  return new WebAssembly.Module(wasmArray)
+}
+
+config.compilerWasm = {
+  getRuntime: async () => await import("@prisma/client/runtime/query_compiler_fast_bg.postgresql.mjs"),
+
+  getQueryCompilerWasmModule: async () => {
+    const { wasm } = await import("@prisma/client/runtime/query_compiler_fast_bg.postgresql.wasm-base64.mjs")
+    return await decodeBase64AsWasm(wasm)
+  },
+
+  importName: "./query_compiler_fast_bg.js"
+}
+
+
+
+export type LogOptions<ClientOptions extends Prisma.PrismaClientOptions> =
+  'log' extends keyof ClientOptions ? ClientOptions['log'] extends Array<Prisma.LogLevel | Prisma.LogDefinition> ? Prisma.GetEvents<ClientOptions['log']> : never : never
+
+export interface PrismaClientConstructor {
+    /**
+   * ## Prisma Client
+   * 
+   * Type-safe database client for TypeScript
+   * @example
+   * ```
+   * const prisma = new PrismaClient({
+   *   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL })
+   * })
+   * // Fetch zero or more Users
+   * const users = await prisma.user.findMany()
+   * ```
+   * 
+   * Read more in our [docs](https://pris.ly/d/client).
+   */
+
+  new <
+    Options extends Prisma.PrismaClientOptions = Prisma.PrismaClientOptions,
+    LogOpts extends LogOptions<Options> = LogOptions<Options>,
+    OmitOpts extends Prisma.PrismaClientOptions['omit'] = Options extends { omit: infer U } ? U : Prisma.PrismaClientOptions['omit'],
+    ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs
+  >(options: Prisma.PrismaClientConstructorArgs<Options>): PrismaClient<LogOpts, OmitOpts, ExtArgs>
+}
+
+/**
+ * ## Prisma Client
+ * 
+ * Type-safe database client for TypeScript
+ * @example
+ * ```
+ * const prisma = new PrismaClient({
+ *   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL })
+ * })
+ * // Fetch zero or more Users
+ * const users = await prisma.user.findMany()
+ * ```
+ * 
+ * Read more in our [docs](https://pris.ly/d/client).
+ */
+
+export interface PrismaClient<
+  in LogOpts extends Prisma.LogLevel = never,
+  in out OmitOpts extends Prisma.PrismaClientOptions['omit'] = Prisma.PrismaClientOptions['omit'],
+  in out ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs
+> {
+  [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['other'] }
+
+  $on<V extends LogOpts>(eventType: V, callback: (event: V extends 'query' ? Prisma.QueryEvent : Prisma.LogEvent) => void): PrismaClient;
+
+  /**
+   * Connect with the database
+   */
+  $connect(): runtime.Types.Utils.JsPromise<void>;
+
+  /**
+   * Disconnect from the database
+   */
+  $disconnect(): runtime.Types.Utils.JsPromise<void>;
+
+/**
+   * Executes a prepared raw query and returns the number of affected rows.
+   * @example
+   * ```
+   * const result = await prisma.$executeRaw`UPDATE User SET cool = ${true} WHERE email = ${'user@email.com'};`
+   * ```
+   *
+   * Read more in our [docs](https://pris.ly/d/raw-queries).
+   */
+  $executeRaw<T = unknown>(query: TemplateStringsArray | Prisma.Sql, ...values: any[]): Prisma.PrismaPromise<number>;
+
+  /**
+   * Executes a raw query and returns the number of affected rows.
+   * Susceptible to SQL injections, see documentation.
+   * @example
+   * ```
+   * const result = await prisma.$executeRawUnsafe('UPDATE User SET cool = $1 WHERE email = $2 ;', true, 'user@email.com')
+   * ```
+   *
+   * Read more in our [docs](https://pris.ly/d/raw-queries).
+   */
+  $executeRawUnsafe<T = unknown>(query: string, ...values: any[]): Prisma.PrismaPromise<number>;
+
+  /**
+   * Performs a prepared raw query and returns the `SELECT` data.
+   * @example
+   * ```
+   * const result = await prisma.$queryRaw`SELECT * FROM User WHERE id = ${1} OR email = ${'user@email.com'};`
+   * ```
+   *
+   * Read more in our [docs](https://pris.ly/d/raw-queries).
+   */
+  $queryRaw<T = unknown>(query: TemplateStringsArray | Prisma.Sql, ...values: any[]): Prisma.PrismaPromise<T>;
+
+  /**
+   * Performs a raw query and returns the `SELECT` data.
+   * Susceptible to SQL injections, see documentation.
+   * @example
+   * ```
+   * const result = await prisma.$queryRawUnsafe('SELECT * FROM User WHERE id = $1 OR email = $2;', 1, 'user@email.com')
+   * ```
+   *
+   * Read more in our [docs](https://pris.ly/d/raw-queries).
+   */
+  $queryRawUnsafe<T = unknown>(query: string, ...values: any[]): Prisma.PrismaPromise<T>;
+
+
+  /**
+   * Allows the running of a sequence of read/write operations that are guaranteed to either succeed or fail as a whole.
+   * @example
+   * ```
+   * const [george, bob, alice] = await prisma.$transaction([
+   *   prisma.user.create({ data: { name: 'George' } }),
+   *   prisma.user.create({ data: { name: 'Bob' } }),
+   *   prisma.user.create({ data: { name: 'Alice' } }),
+   * ])
+   * ```
+   * 
+   * Read more in our [docs](https://www.prisma.io/docs/orm/prisma-client/queries/transactions).
+   */
+  $transaction<P extends Prisma.PrismaPromise<any>[]>(arg: [...P], options?: { maxWait?: number, timeout?: number, isolationLevel?: Prisma.TransactionIsolationLevel }): runtime.Types.Utils.JsPromise<runtime.Types.Utils.UnwrapTuple<P>>
+
+  $transaction<R>(fn: (prisma: Omit<PrismaClient, runtime.ITXClientDenyList>) => runtime.Types.Utils.JsPromise<R>, options?: { maxWait?: number, timeout?: number, isolationLevel?: Prisma.TransactionIsolationLevel }): runtime.Types.Utils.JsPromise<R>
+
+  $extends: runtime.Types.Extensions.ExtendsHook<"extends", Prisma.TypeMapCb<OmitOpts>, ExtArgs, runtime.Types.Utils.Call<Prisma.TypeMapCb<OmitOpts>, {
+    extArgs: ExtArgs
+  }>>
+
+    
+}
+
+export function getPrismaClientClass(): PrismaClientConstructor {
+  return runtime.getPrismaClient(config) as unknown as PrismaClientConstructor
+}
+</file>
+
+<file path="src/lib/generated/prisma/internal/prismaNamespace.ts">
+/* !!! This is code generated by Prisma. Do not edit directly. !!! */
+/* eslint-disable */
+// biome-ignore-all lint: generated file
+// @ts-nocheck 
+/*
+ * WARNING: This is an internal file that is subject to change!
+ *
+ * 🛑 Under no circumstances should you import this file directly! 🛑
+ *
+ * All exports from this file are wrapped under a `Prisma` namespace object in the client.ts file.
+ * While this enables partial backward compatibility, it is not part of the stable public API.
+ *
+ * If you are looking for your Models, Enums, and Input Types, please import them from the respective
+ * model files in the `model` directory!
+ */
+
+import * as runtime from "@prisma/client/runtime/client"
+import type * as Prisma from "../models"
+import { type PrismaClient } from "./class"
+
+export type * from '../models'
+
+export type DMMF = typeof runtime.DMMF
+
+export type PrismaPromise<T> = runtime.Types.Public.PrismaPromise<T>
+
+/**
+ * Prisma Errors
+ */
+
+export const PrismaClientKnownRequestError = runtime.PrismaClientKnownRequestError
+export type PrismaClientKnownRequestError = runtime.PrismaClientKnownRequestError
+
+export const PrismaClientUnknownRequestError = runtime.PrismaClientUnknownRequestError
+export type PrismaClientUnknownRequestError = runtime.PrismaClientUnknownRequestError
+
+export const PrismaClientRustPanicError = runtime.PrismaClientRustPanicError
+export type PrismaClientRustPanicError = runtime.PrismaClientRustPanicError
+
+export const PrismaClientInitializationError = runtime.PrismaClientInitializationError
+export type PrismaClientInitializationError = runtime.PrismaClientInitializationError
+
+export const PrismaClientValidationError = runtime.PrismaClientValidationError
+export type PrismaClientValidationError = runtime.PrismaClientValidationError
+
+/**
+ * Re-export of sql-template-tag
+ */
+export const sql = runtime.sqltag
+export const empty = runtime.empty
+export const join = runtime.join
+export const raw = runtime.raw
+export const Sql = runtime.Sql
+export type Sql = runtime.Sql
+
+
+
+/**
+ * Decimal.js
+ */
+export const Decimal = runtime.Decimal
+export type Decimal = runtime.Decimal
+
+export type DecimalJsLike = runtime.DecimalJsLike
+
+/**
+* Extensions
+*/
+export type Extension = runtime.Types.Extensions.UserArgs
+export const getExtensionContext = runtime.Extensions.getExtensionContext
+export type Args<T, F extends runtime.Operation> = runtime.Types.Public.Args<T, F>
+export type Payload<T, F extends runtime.Operation = never> = runtime.Types.Public.Payload<T, F>
+export type Result<T, A, F extends runtime.Operation> = runtime.Types.Public.Result<T, A, F>
+export type Exact<A, W> = runtime.Types.Public.Exact<A, W>
+
+export type PrismaVersion = {
+  client: string
+  engine: string
+}
+
+/**
+ * Prisma Client JS version: 7.10.1
+ * Query Engine version: d1b3f377ca835d73fd50954a5e22128b9ebdd6b8
+ */
+export const prismaVersion: PrismaVersion = {
+  client: "7.10.1",
+  engine: "d1b3f377ca835d73fd50954a5e22128b9ebdd6b8"
+}
+
+/**
+ * Utility Types
+ */
+
+export type Bytes = runtime.Bytes
+export type JsonObject = runtime.JsonObject
+export type JsonArray = runtime.JsonArray
+export type JsonValue = runtime.JsonValue
+export type InputJsonObject = runtime.InputJsonObject
+export type InputJsonArray = runtime.InputJsonArray
+export type InputJsonValue = runtime.InputJsonValue
+
+
+export const NullTypes = {
+  DbNull: runtime.NullTypes.DbNull as (new (secret: never) => typeof runtime.DbNull),
+  JsonNull: runtime.NullTypes.JsonNull as (new (secret: never) => typeof runtime.JsonNull),
+  AnyNull: runtime.NullTypes.AnyNull as (new (secret: never) => typeof runtime.AnyNull),
+}
+/**
+ * Helper for filtering JSON entries that have `null` on the database (empty on the db)
+ *
+ * @see https://www.prisma.io/docs/concepts/components/prisma-client/working-with-fields/working-with-json-fields#filtering-on-a-json-field
+ */
+export const DbNull = runtime.DbNull
+
+/**
+ * Helper for filtering JSON entries that have JSON `null` values (not empty on the db)
+ *
+ * @see https://www.prisma.io/docs/concepts/components/prisma-client/working-with-fields/working-with-json-fields#filtering-on-a-json-field
+ */
+export const JsonNull = runtime.JsonNull
+
+/**
+ * Helper for filtering JSON entries that are `Prisma.DbNull` or `Prisma.JsonNull`
+ *
+ * @see https://www.prisma.io/docs/concepts/components/prisma-client/working-with-fields/working-with-json-fields#filtering-on-a-json-field
+ */
+export const AnyNull = runtime.AnyNull
+
+
+type SelectAndInclude = {
+  select: any
+  include: any
+}
+
+type SelectAndOmit = {
+  select: any
+  omit: any
+}
+
+/**
+ * From T, pick a set of properties whose keys are in the union K
+ */
+type Prisma__Pick<T, K extends keyof T> = {
+    [P in K]: T[P];
+};
+
+export type Enumerable<T> = T | Array<T>;
+
+/**
+ * Subset
+ * @desc From `T` pick properties that exist in `U`. Simple version of Intersection
+ */
+export type Subset<T, U> = {
+  [key in keyof T]: key extends keyof U ? T[key] : never;
+};
+
+/**
+ * Resolved type of the argument passed to the `PrismaClient` constructor.
+ *
+ * When called without a narrower options type (the common case), this resolves
+ * to `PrismaClientOptions` directly, which produces a clear TypeScript error
+ * message (`not assignable to parameter of type 'PrismaClientOptions'`) when
+ * the argument is missing or incomplete. When the user supplies a narrower
+ * options type (e.g. via a literal), it falls back to `Subset` to keep
+ * filtering out unknown properties.
+ */
+export type PrismaClientConstructorArgs<Options extends PrismaClientOptions> =
+  [PrismaClientOptions] extends [Options] ? PrismaClientOptions : Subset<Options, PrismaClientOptions>;
+
+/**
+ * SelectSubset
+ * @desc From `T` pick properties that exist in `U`. Simple version of Intersection.
+ * Additionally, it validates, if both select and include are present. If the case, it errors.
+ */
+export type SelectSubset<T, U> = {
+  [key in keyof T]: key extends keyof U ? T[key] : never
+} &
+  (T extends SelectAndInclude
+    ? 'Please either choose `select` or `include`.'
+    : T extends SelectAndOmit
+      ? 'Please either choose `select` or `omit`.'
+      : {})
+
+/**
+ * Subset + Intersection
+ * @desc From `T` pick properties that exist in `U` and intersect `K`
+ */
+export type SubsetIntersection<T, U, K> = {
+  [key in keyof T]: key extends keyof U ? T[key] : never
+} &
+  K
+
+type Without<T, U> = { [P in Exclude<keyof T, keyof U>]?: never };
+
+/**
+ * XOR is needed to have a real mutually exclusive union type
+ * https://stackoverflow.com/questions/42123407/does-typescript-support-mutually-exclusive-types
+ */
+export type XOR<T, U> =
+  T extends object ?
+  U extends object ?
+    ((Without<T, U> & U) | (Without<U, T> & T)) & object
+  : U : T
+
+
+/**
+ * Is T a Record?
+ */
+type IsObject<T extends any> = T extends Array<any>
+? False
+: T extends Date
+? False
+: T extends Uint8Array
+? False
+: T extends BigInt
+? False
+: T extends object
+? True
+: False
+
+
+/**
+ * If it's T[], return T
+ */
+export type UnEnumerate<T extends unknown> = T extends Array<infer U> ? U : T
+
+/**
+ * From ts-toolbelt
+ */
+
+type __Either<O extends object, K extends Key> = Omit<O, K> &
+  {
+    // Merge all but K
+    [P in K]: Prisma__Pick<O, P & keyof O> // With K possibilities
+  }[K]
+
+type EitherStrict<O extends object, K extends Key> = Strict<__Either<O, K>>
+
+type EitherLoose<O extends object, K extends Key> = ComputeRaw<__Either<O, K>>
+
+type _Either<
+  O extends object,
+  K extends Key,
+  strict extends Boolean
+> = {
+  1: EitherStrict<O, K>
+  0: EitherLoose<O, K>
+}[strict]
+
+export type Either<
+  O extends object,
+  K extends Key,
+  strict extends Boolean = 1
+> = O extends unknown ? _Either<O, K, strict> : never
+
+export type Union = any
+
+export type PatchUndefined<O extends object, O1 extends object> = {
+  [K in keyof O]: O[K] extends undefined ? At<O1, K> : O[K]
+} & {}
+
+/** Helper Types for "Merge" **/
+export type IntersectOf<U extends Union> = (
+  U extends unknown ? (k: U) => void : never
+) extends (k: infer I) => void
+  ? I
+  : never
+
+export type Overwrite<O extends object, O1 extends object> = {
+    [K in keyof O]: K extends keyof O1 ? O1[K] : O[K];
+} & {};
+
+type _Merge<U extends object> = IntersectOf<Overwrite<U, {
+    [K in keyof U]-?: At<U, K>;
+}>>;
+
+type Key = string | number | symbol;
+type AtStrict<O extends object, K extends Key> = O[K & keyof O];
+type AtLoose<O extends object, K extends Key> = O extends unknown ? AtStrict<O, K> : never;
+export type At<O extends object, K extends Key, strict extends Boolean = 1> = {
+    1: AtStrict<O, K>;
+    0: AtLoose<O, K>;
+}[strict];
+
+export type ComputeRaw<A extends any> = A extends Function ? A : {
+  [K in keyof A]: A[K];
+} & {};
+
+export type OptionalFlat<O> = {
+  [K in keyof O]?: O[K];
+} & {};
+
+type _Record<K extends keyof any, T> = {
+  [P in K]: T;
+};
+
+// cause typescript not to expand types and preserve names
+type NoExpand<T> = T extends unknown ? T : never;
+
+// this type assumes the passed object is entirely optional
+export type AtLeast<O extends object, K extends string> = NoExpand<
+  O extends unknown
+  ? | (K extends keyof O ? { [P in K]: O[P] } & O : O)
+    | {[P in keyof O as P extends K ? P : never]-?: O[P]} & O
+  : never>;
+
+type _Strict<U, _U = U> = U extends unknown ? U & OptionalFlat<_Record<Exclude<Keys<_U>, keyof U>, never>> : never;
+
+export type Strict<U extends object> = ComputeRaw<_Strict<U>>;
+/** End Helper Types for "Merge" **/
+
+export type Merge<U extends object> = ComputeRaw<_Merge<Strict<U>>>;
+
+export type Boolean = True | False
+
+export type True = 1
+
+export type False = 0
+
+export type Not<B extends Boolean> = {
+  0: 1
+  1: 0
+}[B]
+
+export type Extends<A1 extends any, A2 extends any> = [A1] extends [never]
+  ? 0 // anything `never` is false
+  : A1 extends A2
+  ? 1
+  : 0
+
+export type Has<U extends Union, U1 extends Union> = Not<
+  Extends<Exclude<U1, U>, U1>
+>
+
+export type Or<B1 extends Boolean, B2 extends Boolean> = {
+  0: {
+    0: 0
+    1: 1
+  }
+  1: {
+    0: 1
+    1: 1
+  }
+}[B1][B2]
+
+export type Keys<U extends Union> = U extends unknown ? keyof U : never
+
+export type GetScalarType<T, O> = O extends object ? {
+  [P in keyof T]: P extends keyof O
+    ? O[P]
+    : never
+} : never
+
+type FieldPaths<
+  T,
+  U = Omit<T, '_avg' | '_sum' | '_count' | '_min' | '_max'>
+> = IsObject<T> extends True ? U : T
+
+export type GetHavingFields<T> = {
+  [K in keyof T]: Or<
+    Or<Extends<'OR', K>, Extends<'AND', K>>,
+    Extends<'NOT', K>
+  > extends True
+    ? // infer is only needed to not hit TS limit
+      // based on the brilliant idea of Pierre-Antoine Mills
+      // https://github.com/microsoft/TypeScript/issues/30188#issuecomment-478938437
+      T[K] extends infer TK
+      ? GetHavingFields<UnEnumerate<TK> extends object ? Merge<UnEnumerate<TK>> : never>
+      : never
+    : {} extends FieldPaths<T[K]>
+    ? never
+    : K
+}[keyof T]
+
+/**
+ * Convert tuple to union
+ */
+type _TupleToUnion<T> = T extends (infer E)[] ? E : never
+type TupleToUnion<K extends readonly any[]> = _TupleToUnion<K>
+export type MaybeTupleToUnion<T> = T extends any[] ? TupleToUnion<T> : T
+
+/**
+ * Like `Pick`, but additionally can also accept an array of keys
+ */
+export type PickEnumerable<T, K extends Enumerable<keyof T> | keyof T> = Prisma__Pick<T, MaybeTupleToUnion<K>>
+
+/**
+ * Exclude all keys with underscores
+ */
+export type ExcludeUnderscoreKeys<T extends string> = T extends `_${string}` ? never : T
+
+
+export type FieldRef<Model, FieldType> = runtime.FieldRef<Model, FieldType>
+
+type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRef<Model, FieldType>
+
+
+export const ModelName = {
+
+} as const
+
+export type ModelName = (typeof ModelName)[keyof typeof ModelName]
+
+
+
+export interface TypeMapCb<GlobalOmitOptions = {}> extends runtime.Types.Utils.Fn<{extArgs: runtime.Types.Extensions.InternalArgs }, runtime.Types.Utils.Record<string, any>> {
+  returns: TypeMap<this['params']['extArgs'], GlobalOmitOptions>
+}
+
+export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> = {
+  globalOmitOptions: {
+    omit: GlobalOmitOptions
+  }
+  meta: {
+    modelProps: never
+    txIsolationLevel: TransactionIsolationLevel
+  }
+  model: {}
+} & {
+  other: {
+    payload: any
+    operations: {
+      $executeRaw: {
+        args: [query: TemplateStringsArray | Sql, ...values: any[]],
+        result: any
+      }
+      $executeRawUnsafe: {
+        args: [query: string, ...values: any[]],
+        result: any
+      }
+      $queryRaw: {
+        args: [query: TemplateStringsArray | Sql, ...values: any[]],
+        result: any
+      }
+      $queryRawUnsafe: {
+        args: [query: string, ...values: any[]],
+        result: any
+      }
+    }
+  }
+}
+
+/**
+ * Enums
+ */
+
+export const TransactionIsolationLevel = runtime.makeStrictEnum({
+  ReadUncommitted: 'ReadUncommitted',
+  ReadCommitted: 'ReadCommitted',
+  RepeatableRead: 'RepeatableRead',
+  Serializable: 'Serializable'
+} as const)
+
+export type TransactionIsolationLevel = (typeof TransactionIsolationLevel)[keyof typeof TransactionIsolationLevel]
+
+
+
+
+/**
+ * Batch Payload for updateMany & deleteMany & createMany
+ */
+export type BatchPayload = {
+  count: number
+}
+
+export const defineExtension = runtime.Extensions.defineExtension as unknown as runtime.Types.Extensions.ExtendsHook<"define", TypeMapCb, runtime.Types.Extensions.DefaultArgs>
+export type DefaultPrismaClient = PrismaClient
+export type ErrorFormat = 'pretty' | 'colorless' | 'minimal'
+/**
+ * Options common to all variants of `PrismaClientOptions`, regardless of whether you connect to your database through a driver adapter or through Prisma Accelerate.
+ */
+export interface PrismaClientBaseOptions {
+  /**
+   * @default "colorless"
+   */
+  errorFormat?: ErrorFormat
+  /**
+   * @example
+   * ```
+   * // Shorthand for `emit: 'stdout'`
+   * log: ['query', 'info', 'warn', 'error']
+   * 
+   * // Emit as events only
+   * log: [
+   *   { emit: 'event', level: 'query' },
+   *   { emit: 'event', level: 'info' },
+   *   { emit: 'event', level: 'warn' }
+   *   { emit: 'event', level: 'error' }
+   * ]
+   * 
+   * / Emit as events and log to stdout
+   * og: [
+   *  { emit: 'stdout', level: 'query' },
+   *  { emit: 'stdout', level: 'info' },
+   *  { emit: 'stdout', level: 'warn' }
+   *  { emit: 'stdout', level: 'error' }
+   * 
+   * ```
+   * Read more in our [docs](https://pris.ly/d/logging).
+   */
+  log?: (LogLevel | LogDefinition)[]
+  /**
+   * The default values for transactionOptions
+   * maxWait ?= 2000
+   * timeout ?= 5000
+   */
+  transactionOptions?: {
+    maxWait?: number
+    timeout?: number
+    isolationLevel?: TransactionIsolationLevel
+  }
+  /**
+   * Global configuration for omitting model fields by default.
+   * 
+   * @example
+   * ```
+   * const prisma = new PrismaClient({
+   *   omit: {
+   *     user: {
+   *       password: true
+   *     }
+   *   }
+   * })
+   * ```
+   */
+  omit?: GlobalOmitConfig
+  /**
+   * SQL commenter plugins that add metadata to SQL queries as comments.
+   * Comments follow the sqlcommenter format: https://google.github.io/sqlcommenter/
+   * 
+   * @example
+   * ```
+   * const prisma = new PrismaClient({
+   *   adapter,
+   *   comments: [
+   *     traceContext(),
+   *     queryInsights(),
+   *   ],
+   * })
+   * ```
+   */
+  comments?: runtime.SqlCommenterPlugin[]
+  /**
+   * Optional maximum size for the query plan cache. If not provided, a default size will be used.
+   * A value of `0` can be used to disable the cache entirely. A higher cache size can improve
+   * performance for applications that execute a large number of unique queries, while a smaller
+   * cache size can reduce memory usage.
+   * 
+   * @example
+   * ```
+   * const prisma = new PrismaClient({
+   *   adapter,
+   *   queryPlanCacheMaxSize: 100,
+   * })
+   * ```
+   */
+  queryPlanCacheMaxSize?: number
+}
+
+/**
+ * `PrismaClient` options for connecting to your database through Prisma Accelerate instead of a driver adapter.
+ * 
+ * Learn more: https://pris.ly/d/accelerate
+ */
+export interface PrismaClientOptionsWithAccelerateUrl extends PrismaClientBaseOptions {
+  /**
+   * The Prisma Accelerate connection URL. Use this option to connect to your database through Prisma Accelerate instead of using a driver adapter to connect directly.
+   * 
+   * Learn more: https://pris.ly/d/accelerate
+   */
+  accelerateUrl: string
+  adapter?: never
+}
+
+/**
+ * `PrismaClient` options for connecting to your database through a driver adapter. This is the common case in Prisma 7.
+ * 
+ * Learn more: https://pris.ly/d/driver-adapters
+ */
+export interface PrismaClientOptionsWithAdapter extends PrismaClientBaseOptions {
+  /**
+   * A driver adapter that PrismaClient uses to connect to your database, such as the ones provided by `@prisma/adapter-pg`, `@prisma/adapter-libsql`, `@prisma/adapter-planetscale`, etc.
+   * 
+   * A driver adapter is **required** unless you connect to your database through Prisma Accelerate (in which case use `accelerateUrl` instead).
+   * 
+   * Learn more: https://pris.ly/d/driver-adapters
+   * 
+   * @example
+   * ```ts
+   * import { PrismaPg } from '@prisma/adapter-pg'
+   * import { PrismaClient } from './generated/prisma/client'
+   * 
+   * const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL })
+   * const prisma = new PrismaClient({ adapter })
+   * ```
+   */
+  adapter: runtime.SqlDriverAdapterFactory
+  accelerateUrl?: never
+}
+
+/**
+ * Options passed to the `PrismaClient` constructor.
+ * 
+ * A driver adapter (or, alternatively, a Prisma Accelerate URL) is **required**. See {@link PrismaClientOptionsWithAdapter} and {@link PrismaClientOptionsWithAccelerateUrl} for the two variants. All other properties live in {@link PrismaClientBaseOptions} and are optional.
+ * 
+ * Learn more about driver adapters: https://pris.ly/d/driver-adapters
+ */
+export type PrismaClientOptions = PrismaClientOptionsWithAccelerateUrl | PrismaClientOptionsWithAdapter
+export type GlobalOmitConfig = {}
+
+/* Types for Logging */
+export type LogLevel = 'info' | 'query' | 'warn' | 'error'
+export type LogDefinition = {
+  level: LogLevel
+  emit: 'stdout' | 'event'
+}
+
+export type CheckIsLogLevel<T> = T extends LogLevel ? T : never;
+
+export type GetLogType<T> = CheckIsLogLevel<
+  T extends LogDefinition ? T['level'] : T
+>;
+
+export type GetEvents<T extends any[]> = T extends Array<LogLevel | LogDefinition>
+  ? GetLogType<T[number]>
+  : never;
+
+export type QueryEvent = {
+  timestamp: Date
+  query: string
+  params: string
+  duration: number
+  target: string
+}
+
+export type LogEvent = {
+  timestamp: Date
+  message: string
+  target: string
+}
+/* End Types for Logging */
+
+
+export type PrismaAction =
+  | 'findUnique'
+  | 'findUniqueOrThrow'
+  | 'findMany'
+  | 'findFirst'
+  | 'findFirstOrThrow'
+  | 'create'
+  | 'createMany'
+  | 'createManyAndReturn'
+  | 'update'
+  | 'updateMany'
+  | 'updateManyAndReturn'
+  | 'upsert'
+  | 'delete'
+  | 'deleteMany'
+  | 'executeRaw'
+  | 'queryRaw'
+  | 'aggregate'
+  | 'count'
+  | 'runCommandRaw'
+  | 'findRaw'
+  | 'groupBy'
+
+/**
+ * `PrismaClient` proxy available in interactive transactions.
+ */
+export type TransactionClient = Omit<DefaultPrismaClient, runtime.ITXClientDenyList>
+</file>
+
+<file path="src/lib/generated/prisma/internal/prismaNamespaceBrowser.ts">
+/* !!! This is code generated by Prisma. Do not edit directly. !!! */
+/* eslint-disable */
+// biome-ignore-all lint: generated file
+// @ts-nocheck 
+/*
+ * WARNING: This is an internal file that is subject to change!
+ *
+ * 🛑 Under no circumstances should you import this file directly! 🛑
+ *
+ * All exports from this file are wrapped under a `Prisma` namespace object in the browser.ts file.
+ * While this enables partial backward compatibility, it is not part of the stable public API.
+ *
+ * If you are looking for your Models, Enums, and Input Types, please import them from the respective
+ * model files in the `model` directory!
+ */
+
+import * as runtime from "@prisma/client/runtime/index-browser"
+
+export type * from '../models'
+export type * from './prismaNamespace'
+
+export const Decimal = runtime.Decimal
+
+
+export const NullTypes = {
+  DbNull: runtime.NullTypes.DbNull as (new (secret: never) => typeof runtime.DbNull),
+  JsonNull: runtime.NullTypes.JsonNull as (new (secret: never) => typeof runtime.JsonNull),
+  AnyNull: runtime.NullTypes.AnyNull as (new (secret: never) => typeof runtime.AnyNull),
+}
+/**
+ * Helper for filtering JSON entries that have `null` on the database (empty on the db)
+ *
+ * @see https://www.prisma.io/docs/concepts/components/prisma-client/working-with-fields/working-with-json-fields#filtering-on-a-json-field
+ */
+export const DbNull = runtime.DbNull
+
+/**
+ * Helper for filtering JSON entries that have JSON `null` values (not empty on the db)
+ *
+ * @see https://www.prisma.io/docs/concepts/components/prisma-client/working-with-fields/working-with-json-fields#filtering-on-a-json-field
+ */
+export const JsonNull = runtime.JsonNull
+
+/**
+ * Helper for filtering JSON entries that are `Prisma.DbNull` or `Prisma.JsonNull`
+ *
+ * @see https://www.prisma.io/docs/concepts/components/prisma-client/working-with-fields/working-with-json-fields#filtering-on-a-json-field
+ */
+export const AnyNull = runtime.AnyNull
+
+
+export const ModelName = {
+
+} as const
+
+export type ModelName = (typeof ModelName)[keyof typeof ModelName]
+
+/*
+ * Enums
+ */
+
+export const TransactionIsolationLevel = runtime.makeStrictEnum({
+  ReadUncommitted: 'ReadUncommitted',
+  ReadCommitted: 'ReadCommitted',
+  RepeatableRead: 'RepeatableRead',
+  Serializable: 'Serializable'
+} as const)
+
+export type TransactionIsolationLevel = (typeof TransactionIsolationLevel)[keyof typeof TransactionIsolationLevel]
+</file>
+
+<file path="src/lib/generated/prisma/browser.ts">
+/* !!! This is code generated by Prisma. Do not edit directly. !!! */
+/* eslint-disable */
+// biome-ignore-all lint: generated file
+// @ts-nocheck 
+/*
+ * This file should be your main import to use Prisma-related types and utilities in a browser. 
+ * Use it to get access to models, enums, and input types.
+ * 
+ * This file does not contain a `PrismaClient` class, nor several other helpers that are intended as server-side only.
+ * See `client.ts` for the standard, server-side entry point.
+ *
+ * 🟢 You can import this file directly.
+ */
+
+import * as Prisma from './internal/prismaNamespaceBrowser'
+export { Prisma }
+export * as $Enums from './enums'
+export * from './enums';
+</file>
+
+<file path="src/lib/generated/prisma/client.ts">
+/* !!! This is code generated by Prisma. Do not edit directly. !!! */
+/* eslint-disable */
+// biome-ignore-all lint: generated file
+// @ts-nocheck 
+/*
+ * This file should be your main import to use Prisma. Through it you get access to all the models, enums, and input types.
+ * If you're looking for something you can import in the client-side of your application, please refer to the `browser.ts` file instead.
+ *
+ * 🟢 You can import this file directly.
+ */
+
+import * as process from 'node:process'
+import * as path from 'node:path'
+import { fileURLToPath } from 'node:url'
+globalThis['__dirname'] = path.dirname(fileURLToPath(import.meta.url))
+
+import * as runtime from "@prisma/client/runtime/client"
+import * as $Enums from "./enums"
+import * as $Class from "./internal/class"
+import * as Prisma from "./internal/prismaNamespace"
+
+export * as $Enums from './enums'
+export * from "./enums"
+/**
+ * ## Prisma Client
+ * 
+ * Type-safe database client for TypeScript
+ * @example
+ * ```
+ * const prisma = new PrismaClient({
+ *   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL })
+ * })
+ * // Fetch zero or more Users
+ * const users = await prisma.user.findMany()
+ * ```
+ * 
+ * Read more in our [docs](https://pris.ly/d/client).
+ */
+export const PrismaClient = $Class.getPrismaClientClass()
+export type PrismaClient<LogOpts extends Prisma.LogLevel = never, OmitOpts extends Prisma.PrismaClientOptions["omit"] = Prisma.PrismaClientOptions["omit"], ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = $Class.PrismaClient<LogOpts, OmitOpts, ExtArgs>
+export { Prisma }
+</file>
+
+<file path="src/lib/generated/prisma/commonInputTypes.ts">
+/* !!! This is code generated by Prisma. Do not edit directly. !!! */
+/* eslint-disable */
+// biome-ignore-all lint: generated file
+// @ts-nocheck 
+/*
+ * This file exports various common sort, input & filter types that are not directly linked to a particular model.
+ *
+ * 🟢 You can import this file directly.
+ */
+
+import type * as runtime from "@prisma/client/runtime/client"
+import * as $Enums from "./enums"
+import type * as Prisma from "./internal/prismaNamespace"
+</file>
+
+<file path="src/lib/generated/prisma/enums.ts">
+/* !!! This is code generated by Prisma. Do not edit directly. !!! */
+/* eslint-disable */
+// biome-ignore-all lint: generated file
+// @ts-nocheck 
+/*
+* This file exports all enum related types from the schema.
+*
+* 🟢 You can import this file directly.
+*/
+
+
+
+// This file is empty because there are no enums in the schema.
+export {}
+</file>
+
+<file path="src/lib/generated/prisma/models.ts">
+/* !!! This is code generated by Prisma. Do not edit directly. !!! */
+/* eslint-disable */
+// biome-ignore-all lint: generated file
+// @ts-nocheck 
+/*
+ * This is a barrel export file for all models and their related types.
+ *
+ * 🟢 You can import this file directly.
+ */
+export type * from './commonInputTypes'
+</file>
+
+<file path="src/lib/mock/sky-tasks.ts">
+import type { SkyLink, SkyTask } from '@/lib/constellation/types'
+
+/**
+ * Dados de demonstração para a tela de tasks (enquanto não há banco).
+ * Datas são relativas a "agora" para o céu sempre ter prazos próximos e atrasados.
+ * Remover quando a página passar a ler do repositório.
+ */
+
+const DAY = 86_400_000
+
+export function getMockSkyGraph(now = Date.now()): { tasks: SkyTask[]; links: SkyLink[] } {
+  const due = (days: number) => new Date(now + days * DAY).toISOString()
+  const t = (
+    id: string,
+    title: string,
+    status: SkyTask['status'],
+    days: number | null,
+    areaName: string,
+    areaKind: NonNullable<SkyTask['areaKind']>,
+  ): SkyTask => ({ id, title, status, dueAt: days === null ? null : due(days), areaName, areaKind })
+
+  const tasks: SkyTask[] = [
+    // Cálculo II
+    t('t01', 'Prova P2 de Cálculo II', 'PENDING', 3, 'Cálculo II', 'ACADEMIC'),
+    t('t02', 'Lista 5 — integrais', 'DONE', -2, 'Cálculo II', 'ACADEMIC'),
+    t('t03', 'Lista 6 — séries', 'PENDING', 1.5, 'Cálculo II', 'ACADEMIC'),
+    t('t04', 'Revisar capítulo 7', 'DONE', -4, 'Cálculo II', 'ACADEMIC'),
+    t('t05', 'Monitoria de dúvidas', 'PENDING', 2, 'Cálculo II', 'ACADEMIC'),
+    // TCC
+    t('t06', 'Revisão bibliográfica', 'DONE', -12, 'TCC', 'ACADEMIC'),
+    t('t07', 'Escrever metodologia', 'PENDING', 6, 'TCC', 'ACADEMIC'),
+    t('t08', 'Rodar experimentos', 'PENDING', -1, 'TCC', 'ACADEMIC'),
+    t('t09', 'Analisar resultados', 'PENDING', 14, 'TCC', 'ACADEMIC'),
+    t('t10', 'Montar slides da defesa', 'PENDING', 30, 'TCC', 'ACADEMIC'),
+    t('t11', 'Marcar banca', 'IN_PROGRESS', 9, 'TCC', 'ACADEMIC'),
+    // Estágio
+    t('t12', 'Enviar currículo', 'DONE', -6, 'Estágio', 'WORK'),
+    t('t13', 'Entrevista técnica', 'PENDING', 4, 'Estágio', 'WORK'),
+    t('t14', 'Teste de lógica online', 'PENDING', 2.5, 'Estágio', 'WORK'),
+    // Constellar
+    t('t15', 'Configurar projeto e CI', 'DONE', -9, 'Constellar', 'PERSONAL'),
+    t('t16', 'Login com Google', 'IN_PROGRESS', 5, 'Constellar', 'PERSONAL'),
+    t('t17', 'Schema do Prisma', 'DONE', -3, 'Constellar', 'PERSONAL'),
+    t('t18', 'Tela de tasks', 'PENDING', 8, 'Constellar', 'PERSONAL'),
+    // Redes
+    t('t19', 'Laboratório 3 de Redes', 'PENDING', 2, 'Redes', 'ACADEMIC'),
+    t('t20', 'Relatório do laboratório', 'PENDING', 5, 'Redes', 'ACADEMIC'),
+    // Soltas (cada uma é uma constelação)
+    t('t21', 'Renovar documento', 'PENDING', 20, 'Casa', 'PERSONAL'),
+    t('t22', 'Ir ao mercado', 'PENDING', 0.4, 'Casa', 'PERSONAL'),
+    t('t23', 'Consulta no dentista', 'PENDING', 11, 'Saúde', 'PERSONAL'),
+    t('t24', 'Ligar para o banco', 'PENDING', -3, 'Casa', 'PERSONAL'),
+    t('t25', 'Treino de sexta', 'DONE', -1, 'Saúde', 'PERSONAL'),
+    t('t26', 'Presente de aniversário', 'PENDING', 12, 'Casa', 'PERSONAL'),
+    t('t27', 'Ler artigo sobre RAG', 'PENDING', null, 'Estudos', 'ACADEMIC'),
+  ]
+
+  const links: SkyLink[] = [
+    { from: 't01', to: 't02' }, { from: 't01', to: 't03' }, { from: 't03', to: 't04' }, { from: 't01', to: 't05' },
+    { from: 't06', to: 't07' }, { from: 't07', to: 't08' }, { from: 't08', to: 't09' }, { from: 't09', to: 't10' }, { from: 't10', to: 't11' },
+    { from: 't12', to: 't13' }, { from: 't13', to: 't14' },
+    { from: 't15', to: 't16' }, { from: 't16', to: 't17' }, { from: 't16', to: 't18' },
+    { from: 't19', to: 't20' },
+  ]
+
+  return { tasks, links }
+}
+</file>
+
+<file path="src/lib/auth-client.ts">
+import { createAuthClient } from 'better-auth/react'
+
+export const authClient = createAuthClient({
+  baseURL: process.env.NEXT_PUBLIC_APP_URL,
+})
+
+export const { useSession, signIn, signOut } = authClient
+</file>
+
+<file path="src/lib/auth.ts">
+import { betterAuth } from 'better-auth'
+import { prismaAdapter } from 'better-auth/adapters/prisma'
+import { nextCookies } from 'better-auth/next-js'
+import { prisma } from './db'
+
+export const auth = betterAuth({
+  database: prismaAdapter(prisma, { provider: 'postgresql' }),
+  socialProviders: {
+    google: {
+      clientId: process.env.GOOGLE_CLIENT_ID!,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+    },
+  },
+  plugins: [nextCookies()],
+})
+</file>
+
+<file path="src/lib/db.ts">
+import 'server-only'
+import { PrismaClient } from './generated/prisma/client'
+import { PrismaPg } from '@prisma/adapter-pg'
+
+const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient }
+
+const adapter = new PrismaPg({
+  connectionString: process.env.DATABASE_URL!,
+})
+
+export const prisma =
+  globalForPrisma.prisma ?? new PrismaClient({ adapter })
+
+if (process.env.NODE_ENV !== 'production') {
+  globalForPrisma.prisma = prisma
+}
+</file>
+
+<file path="src/lib/utils.ts">
 export { cn } from "cn"
-</file>
-
-<file path="prisma/schema.prisma">
-generator client {
-  provider = "prisma-client"
-  output   = "../lib/generated/prisma"
-}
-
-datasource db {
-  provider = "postgresql"
-}
-</file>
-
-<file path="public/file.svg">
-<svg fill="none" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><path d="M14.5 13.5V5.41a1 1 0 0 0-.3-.7L9.8.29A1 1 0 0 0 9.08 0H1.5v13.5A2.5 2.5 0 0 0 4 16h8a2.5 2.5 0 0 0 2.5-2.5m-1.5 0v-7H8v-5H3v12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1M9.5 5V2.12L12.38 5zM5.13 5h-.62v1.25h2.12V5zm-.62 3h7.12v1.25H4.5zm.62 3h-.62v1.25h7.12V11z" clip-rule="evenodd" fill="#666" fill-rule="evenodd"/></svg>
-</file>
-
-<file path="public/globe.svg">
-<svg fill="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><g clip-path="url(#a)"><path fill-rule="evenodd" clip-rule="evenodd" d="M10.27 14.1a6.5 6.5 0 0 0 3.67-3.45q-1.24.21-2.7.34-.31 1.83-.97 3.1M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16m.48-1.52a7 7 0 0 1-.96 0H7.5a4 4 0 0 1-.84-1.32q-.38-.89-.63-2.08a40 40 0 0 0 3.92 0q-.25 1.2-.63 2.08a4 4 0 0 1-.84 1.31zm2.94-4.76q1.66-.15 2.95-.43a7 7 0 0 0 0-2.58q-1.3-.27-2.95-.43a18 18 0 0 1 0 3.44m-1.27-3.54a17 17 0 0 1 0 3.64 39 39 0 0 1-4.3 0 17 17 0 0 1 0-3.64 39 39 0 0 1 4.3 0m1.1-1.17q1.45.13 2.69.34a6.5 6.5 0 0 0-3.67-3.44q.65 1.26.98 3.1M8.48 1.5l.01.02q.41.37.84 1.31.38.89.63 2.08a40 40 0 0 0-3.92 0q.25-1.2.63-2.08a4 4 0 0 1 .85-1.32 7 7 0 0 1 .96 0m-2.75.4a6.5 6.5 0 0 0-3.67 3.44 29 29 0 0 1 2.7-.34q.31-1.83.97-3.1M4.58 6.28q-1.66.16-2.95.43a7 7 0 0 0 0 2.58q1.3.27 2.95.43a18 18 0 0 1 0-3.44m.17 4.71q-1.45-.12-2.69-.34a6.5 6.5 0 0 0 3.67 3.44q-.65-1.27-.98-3.1" fill="#666"/></g><defs><clipPath id="a"><path fill="#fff" d="M0 0h16v16H0z"/></clipPath></defs></svg>
-</file>
-
-<file path="public/next.svg">
-<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 394 80"><path fill="#000" d="M262 0h68.5v12.7h-27.2v66.6h-13.6V12.7H262V0ZM149 0v12.7H94v20.4h44.3v12.6H94v21h55v12.6H80.5V0h68.7zm34.3 0h-17.8l63.8 79.4h17.9l-32-39.7 32-39.6h-17.9l-23 28.6-23-28.6zm18.3 56.7-9-11-27.1 33.7h17.8l18.3-22.7z"/><path fill="#000" d="M81 79.3 17 0H0v79.3h13.6V17l50.2 62.3H81Zm252.6-.4c-1 0-1.8-.4-2.5-1s-1.1-1.6-1.1-2.6.3-1.8 1-2.5 1.6-1 2.6-1 1.8.3 2.5 1a3.4 3.4 0 0 1 .6 4.3 3.7 3.7 0 0 1-3 1.8zm23.2-33.5h6v23.3c0 2.1-.4 4-1.3 5.5a9.1 9.1 0 0 1-3.8 3.5c-1.6.8-3.5 1.3-5.7 1.3-2 0-3.7-.4-5.3-1s-2.8-1.8-3.7-3.2c-.9-1.3-1.4-3-1.4-5h6c.1.8.3 1.6.7 2.2s1 1.2 1.6 1.5c.7.4 1.5.5 2.4.5 1 0 1.8-.2 2.4-.6a4 4 0 0 0 1.6-1.8c.3-.8.5-1.8.5-3V45.5zm30.9 9.1a4.4 4.4 0 0 0-2-3.3 7.5 7.5 0 0 0-4.3-1.1c-1.3 0-2.4.2-3.3.5-.9.4-1.6 1-2 1.6a3.5 3.5 0 0 0-.3 4c.3.5.7.9 1.3 1.2l1.8 1 2 .5 3.2.8c1.3.3 2.5.7 3.7 1.2a13 13 0 0 1 3.2 1.8 8.1 8.1 0 0 1 3 6.5c0 2-.5 3.7-1.5 5.1a10 10 0 0 1-4.4 3.5c-1.8.8-4.1 1.2-6.8 1.2-2.6 0-4.9-.4-6.8-1.2-2-.8-3.4-2-4.5-3.5a10 10 0 0 1-1.7-5.6h6a5 5 0 0 0 3.5 4.6c1 .4 2.2.6 3.4.6 1.3 0 2.5-.2 3.5-.6 1-.4 1.8-1 2.4-1.7a4 4 0 0 0 .8-2.4c0-.9-.2-1.6-.7-2.2a11 11 0 0 0-2.1-1.4l-3.2-1-3.8-1c-2.8-.7-5-1.7-6.6-3.2a7.2 7.2 0 0 1-2.4-5.7 8 8 0 0 1 1.7-5 10 10 0 0 1 4.3-3.5c2-.8 4-1.2 6.4-1.2 2.3 0 4.4.4 6.2 1.2 1.8.8 3.2 2 4.3 3.4 1 1.4 1.5 3 1.5 5h-5.8z"/></svg>
-</file>
-
-<file path="public/vercel.svg">
-<svg fill="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1155 1000"><path d="m577.3 0 577.4 1000H0z" fill="#fff"/></svg>
-</file>
-
-<file path="public/window.svg">
-<svg fill="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill-rule="evenodd" clip-rule="evenodd" d="M1.5 2.5h13v10a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1zM0 1h16v11.5a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 0 12.5zm3.75 4.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5M7 4.75a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0m1.75.75a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5" fill="#666"/></svg>
 </file>
 
 <file path="AGENTS.md">
@@ -542,37 +3702,6 @@ Retain qualifying friction even if it is later fixed or worked around; record th
 Before the final response, run one reporting pass. If candidates remain, run `npx --no-install next internal agent-feedback-instructions` once from the directory whose `package.json` declares `next` without piping or truncating its output. Follow its output or error guidance. If a network sandbox blocks it, retry with network access; if it still returns no output, continue normally.
 
 <!-- END:nextjs-agent-feedback -->
-</file>
-
-<file path="components.json">
-{
-  "$schema": "https://ui.shadcn.com/schema.json",
-  "style": "base-vega",
-  "rsc": true,
-  "tsx": true,
-  "tailwind": {
-    "config": "",
-    "css": "app/globals.css",
-    "baseColor": "zinc",
-    "cssVariables": true,
-    "prefix": ""
-  },
-  "iconLibrary": "lucide",
-  "rtl": false,
-  "aliases": {
-    "components": "@/components",
-    "utils": "@/lib/utils",
-    "ui": "@/components/ui",
-    "lib": "@/lib",
-    "hooks": "@/hooks"
-  },
-  "menuColor": "default",
-  "menuAccent": "subtle",
-  "registries": {
-    "@aceternity": "https://ui.aceternity.com/registry/{name}.json",
-    "@magicui": "https://magicui.design/r/{name}"
-  }
-}
 </file>
 
 <file path="docker-compose.yml">
@@ -733,6 +3862,58 @@ export default defineConfig({
 }
 </file>
 
+<file path="vitest.config.ts">
+import { defineConfig } from 'vitest/config'
+import { fileURLToPath } from 'node:url'
+
+export default defineConfig({
+  resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+  test: { environment: 'node' },
+})
+</file>
+
+<file path="prisma/schema.prisma">
+generator client {
+  provider = "prisma-client"
+  output   = "../src/lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+</file>
+
+<file path="components.json">
+{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "base-vega",
+  "rsc": true,
+  "tsx": true,
+  "tailwind": {
+    "config": "",
+    "css": "src/app/globals.css",
+    "baseColor": "zinc",
+    "cssVariables": true,
+    "prefix": ""
+  },
+  "iconLibrary": "lucide",
+  "rtl": false,
+  "aliases": {
+    "components": "@/components",
+    "utils": "@/lib/utils",
+    "ui": "@/components/ui",
+    "lib": "@/lib",
+    "hooks": "@/hooks"
+  },
+  "menuColor": "default",
+  "menuAccent": "subtle",
+  "registries": {
+    "@aceternity": "https://ui.aceternity.com/registry/{name}.json",
+    "@magicui": "https://magicui.design/r/{name}"
+  }
+}
+</file>
+
 <file path="tsconfig.json">
 {
   "compilerOptions": {
@@ -755,7 +3936,7 @@ export default defineConfig({
       }
     ],
     "paths": {
-      "@/*": ["./*"]
+      "@/*": ["./src/*"]
     }
   },
   "include": [
@@ -767,176 +3948,6 @@ export default defineConfig({
     "**/*.mts"
   ],
   "exclude": ["node_modules"]
-}
-</file>
-
-<file path="app/globals.css">
-@import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
-
-@custom-variant dark (&:is(.dark *));
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-heading);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
-}
-
-:root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.141 0.005 285.823);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.141 0.005 285.823);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.141 0.005 285.823);
-  --primary: oklch(0.491 0.27 292.581);
-  --primary-foreground: oklch(0.969 0.016 293.756);
-  --secondary: oklch(0.967 0.001 286.375);
-  --secondary-foreground: oklch(0.21 0.006 285.885);
-  --muted: oklch(0.967 0.001 286.375);
-  --muted-foreground: oklch(0.552 0.016 285.938);
-  --accent: oklch(0.967 0.001 286.375);
-  --accent-foreground: oklch(0.21 0.006 285.885);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.92 0.004 286.32);
-  --input: oklch(0.92 0.004 286.32);
-  --ring: oklch(0.705 0.015 286.067);
-  --chart-1: oklch(0.785 0.115 274.713);
-  --chart-2: oklch(0.585 0.233 277.117);
-  --chart-3: oklch(0.511 0.262 276.966);
-  --chart-4: oklch(0.457 0.24 277.023);
-  --chart-5: oklch(0.398 0.195 277.366);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.141 0.005 285.823);
-  --sidebar-primary: oklch(0.541 0.281 293.009);
-  --sidebar-primary-foreground: oklch(0.969 0.016 293.756);
-  --sidebar-accent: oklch(0.967 0.001 286.375);
-  --sidebar-accent-foreground: oklch(0.21 0.006 285.885);
-  --sidebar-border: oklch(0.92 0.004 286.32);
-  --sidebar-ring: oklch(0.705 0.015 286.067);
-}
-
-.dark {
-  --background: oklch(0.141 0.005 285.823);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.21 0.006 285.885);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.21 0.006 285.885);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.432 0.232 292.759);
-  --primary-foreground: oklch(0.969 0.016 293.756);
-  --secondary: oklch(0.274 0.006 286.033);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.274 0.006 286.033);
-  --muted-foreground: oklch(0.705 0.015 286.067);
-  --accent: oklch(0.274 0.006 286.033);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.552 0.016 285.938);
-  --chart-1: oklch(0.785 0.115 274.713);
-  --chart-2: oklch(0.585 0.233 277.117);
-  --chart-3: oklch(0.511 0.262 276.966);
-  --chart-4: oklch(0.457 0.24 277.023);
-  --chart-5: oklch(0.398 0.195 277.366);
-  --sidebar: oklch(0.21 0.006 285.885);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.606 0.25 292.717);
-  --sidebar-primary-foreground: oklch(0.969 0.016 293.756);
-  --sidebar-accent: oklch(0.274 0.006 286.033);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.552 0.016 285.938);
-}
-
-@layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
-  body {
-    @apply bg-background text-foreground;
-  }
-  html {
-    @apply font-sans;
-  }
-}
-</file>
-
-<file path="app/layout.tsx">
-import type { Metadata } from "next";
-import { Geist, Geist_Mono, Raleway, Montserrat } from "next/font/google";
-import "./globals.css";
-import { cn } from "@/lib/utils";
-
-const montserratHeading = Montserrat({subsets:['latin'],variable:'--font-heading'});
-
-const raleway = Raleway({subsets:['latin'],variable:'--font-sans'});
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
-export const metadata: Metadata = {
-  title: "Create Next App",
-  description: "Generated by create next app",
-};
-
-export default function RootLayout({ children }: LayoutProps<"/">) {
-  return (
-    <html
-      lang="en"
-      className={cn("h-full", "antialiased", geistSans.variable, geistMono.variable, "font-sans", raleway.variable, montserratHeading.variable)}
-    >
-      <body className="min-h-full flex flex-col">{children}</body>
-    </html>
-  );
 }
 </file>
 

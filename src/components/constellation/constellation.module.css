@@ -156,3 +156,40 @@
   }
   .starLayer, .doneLayer { transition: none; }
 }
+
+/* nome da categoria atrás da constelação */
+.categoryLabel {
+  fill: rgba(210, 228, 255, 0.12);
+  font-family: var(--font-sans), sans-serif;
+  font-weight: 100;
+  font-size: clamp(28px, 3.2vw, 48px);
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  pointer-events: none;
+  user-select: none;
+  transition: opacity 0.4s ease, fill 0.4s ease;
+}
+.categoryLabel[data-active='true'] {
+  fill: rgba(210, 228, 255, 0.26);
+}
+.categoryLabel[data-dimmed='true'] {
+  opacity: 0.25;
+}
+
+/* pré-visualização do nome da task */
+.taskLabel {
+  fill: rgba(230, 238, 255, 0.78);
+  font-size: 11px;
+  font-weight: 300;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  user-select: none;
+  paint-order: stroke;
+  stroke: rgba(0, 1, 5, 0.85);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.node[data-selected='true'] .taskLabel {
+  fill: #ffffff;
+  font-weight: 500;
+}
