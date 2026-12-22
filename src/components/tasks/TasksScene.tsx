@@ -29,10 +29,12 @@ interface Props {
   now: number
 }
 
-type FocusRequest =
-  | { kind: 'task'; id: string; seq: number }
-  | { kind: 'constellation'; id: string; seq: number }
-  | { kind: 'category'; name: string; seq: number }
+type FocusTarget =
+  | { kind: 'task'; id: string }
+  | { kind: 'constellation'; id: string }
+  | { kind: 'category'; name: string }
+
+type FocusRequest = FocusTarget & { seq: number }
 
 export function TasksScene({ initialTasks, links: initialLinks, now }: Props) {
   const [mainRef, mainSize] = useElementSize<HTMLElement>()
@@ -115,8 +117,8 @@ export function TasksScene({ initialTasks, links: initialLinks, now }: Props) {
       ? `${Math.max(1, activeIdx + 1)}/${orderedConstellations.length}`
       : null
 
-  const queueFocus = useCallback((req: Omit<FocusRequest, 'seq'>) => {
-    setFocusRequest((prev) => ({ ...req, seq: (prev?.seq ?? 0) + 1 }) as FocusRequest)
+  const queueFocus = useCallback((req: FocusTarget) => {
+    setFocusRequest((prev) => ({ ...req, seq: (prev?.seq ?? 0) + 1 }))
   }, [])
 
   useEffect(() => {
@@ -269,6 +271,10 @@ export function TasksScene({ initialTasks, links: initialLinks, now }: Props) {
     setSelection({ categoryKey: null, constellationId: null, taskId: null })
   }, [])
 
+  const handleSpeedChange = useCallback((speed: number) => {
+    speedRef.current = speed
+  }, [])
+
   return (
     <MotionConfig reducedMotion="user">
       <main ref={mainRef} className="relative h-dvh w-full overflow-hidden">
@@ -287,7 +293,7 @@ export function TasksScene({ initialTasks, links: initialLinks, now }: Props) {
           showSectorGrid={prefs.sectorGrid}
           showMinimap={prefs.minimap}
           warpEnabled={prefs.warp}
-          speedRef={speedRef}
+          onSpeedChange={handleSpeedChange}
           insets={insets}
           now={now}
           layoutRevision={layoutRevision}

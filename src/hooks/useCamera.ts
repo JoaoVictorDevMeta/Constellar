@@ -19,10 +19,11 @@ import type { Bounds, Point, Size } from '@/lib/constellation/types'
 interface UseCameraOptions {
   rootRef: RefObject<HTMLDivElement | null>
   worldRef: RefObject<HTMLDivElement | null>
+  svgWorldRef?: RefObject<SVGGElement | null>
   world: Size
   viewport: Size
   insets: Insets
-  speedRef?: RefObject<number>
+  onSpeedChange?: (speed: number) => void
   onFlightStateChange?: (targetLabel: string | null) => void
 }
 
@@ -54,16 +55,17 @@ const cameraChanged = (a: Camera, b: Camera) =>
 export function useCamera({
   rootRef,
   worldRef,
+  svgWorldRef,
   world,
   viewport,
   insets,
-  speedRef: externalSpeedRef,
+  onSpeedChange,
   onFlightStateChange,
 }: UseCameraOptions) {
-  const envRef = useRef({ world, viewport, insets, onFlightStateChange })
+  const envRef = useRef({ world, viewport, insets, onSpeedChange, onFlightStateChange })
   useLayoutEffect(() => {
-    envRef.current = { world, viewport, insets, onFlightStateChange }
-  }, [world, viewport, insets, onFlightStateChange])
+    envRef.current = { world, viewport, insets, onSpeedChange, onFlightStateChange }
+  }, [world, viewport, insets, onSpeedChange, onFlightStateChange])
 
   const initialZoom = minZoomFor(world, viewport, insets)
   const initialCamera = centerCamera({ x: world.width / 2, y: world.height / 2 }, initialZoom, viewport, insets)
@@ -82,8 +84,7 @@ export function useCamera({
     midZoom: 1,
     label: null,
   })
-  const internalSpeedRef = useRef(0)
-  const speedRef = externalSpeedRef ?? internalSpeedRef
+  const speedRef = useRef(0)
   const lastLodRef = useRef('')
   const lastZoomVarRef = useRef(-1)
   const subscribersRef = useRef(new Set<() => void>())
@@ -97,27 +98,32 @@ export function useCamera({
     for (const cb of subscribersRef.current) cb()
   }, [])
 
-  const setSpeed = useCallback(
-    (value: number) => {
-      speedRef.current = value
-    },
-    [speedRef],
-  )
+  const setSpeed = useCallback((value: number) => {
+    speedRef.current = value
+    envRef.current.onSpeedChange?.(value)
+  }, [])
 
   const applyDom = useCallback(
     (cam: Camera) => {
       const root = rootRef.current
       const worldEl = worldRef.current
+      const svgWorldEl = svgWorldRef?.current
+      const tx = (-cam.x * cam.zoom).toFixed(2)
+      const ty = (-cam.y * cam.zoom).toFixed(2)
+      const z = cam.zoom.toFixed(4)
+      if (svgWorldEl) {
+        svgWorldEl.setAttribute('transform', `translate(${tx}, ${ty}) scale(${z})`)
+      }
       if (worldEl) {
-        worldEl.style.transform = `translate3d(${(-cam.x * cam.zoom).toFixed(2)}px, ${(-cam.y * cam.zoom).toFixed(2)}px, 0) scale(${cam.zoom.toFixed(4)})`
-        if (Math.abs(cam.zoom - lastZoomVarRef.current) > 0.002) {
-          lastZoomVarRef.current = cam.zoom
-          worldEl.style.setProperty('--zoom', cam.zoom.toFixed(4))
-          const starScale = Math.min(7.5, Math.max(1.05, 1.25 / cam.zoom))
-          worldEl.style.setProperty('--star-scale', starScale.toFixed(3))
-        }
+        worldEl.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${z})`
       }
       if (root) {
+        if (Math.abs(cam.zoom - lastZoomVarRef.current) > 0.004) {
+          lastZoomVarRef.current = cam.zoom
+          root.style.setProperty('--zoom', z)
+          const starScale = Math.min(7.5, Math.max(1.05, 1.25 / cam.zoom))
+          root.style.setProperty('--star-scale', starScale.toFixed(3))
+        }
         const lod =
           cam.zoom < CAMERA.lod.far ? 'far' : cam.zoom < CAMERA.lod.mid ? 'mid' : 'near'
         if (lod !== lastLodRef.current) {
@@ -126,7 +132,7 @@ export function useCamera({
         }
       }
     },
-    [rootRef, worldRef],
+    [rootRef, worldRef, svgWorldRef],
   )
 
   const stepFrameRef = useRef<(now: number) => void>(() => {})
@@ -440,18 +446,28 @@ export function useCamera({
     const root = rootRef.current
     if (!root) return
 
-    let suppressClick = false
+    let suppressClickUntil = 0
     const onCaptureClick = (e: MouseEvent) => {
-      if (suppressClick) {
+      if (performance.now() < suppressClickUntil) {
         e.stopPropagation()
         e.preventDefault()
-        suppressClick = false
+        suppressClickUntil = 0
       }
     }
     root.addEventListener('click', onCaptureClick, true)
 
+    let domFlushRaf = 0
+    const scheduleDomFlush = () => {
+      if (domFlushRaf) return
+      domFlushRaf = requestAnimationFrame(() => {
+        domFlushRaf = 0
+        applyDom(cameraRef.current)
+        notifySubscribers()
+      })
+    }
+
     const onWheel = (e: WheelEvent) => {
-      if ((e.target as HTMLElement).closest('aside, [role="dialog"], form, [data-camera-ignore]')) return
+      if ((e.target as HTMLElement | null)?.closest('aside, [role="dialog"], form, [data-camera-ignore]')) return
       e.preventDefault()
 
       const { world: w, viewport: vp, insets: ins } = envRef.current
@@ -499,15 +515,30 @@ export function useCamera({
     root.addEventListener('wheel', onWheel, { passive: false })
 
     const pointers = new Map<number, { x: number; y: number; time: number }>()
+    let activePointerId: number | null = null
     let dragActive = false
     let dragStart = { x: 0, y: 0 }
-    let dragCamStart = { x: 0, y: 0 }
+    let lastDrag = { x: 0, y: 0 }
     let lastMove = { x: 0, y: 0, time: 0 }
     let pinch: { startDist: number; startZoom: number; wx: number; wy: number } | null = null
 
+    const clearDragState = (keepVelocity = false) => {
+      if (dragActive) {
+        dragActive = false
+        delete root.dataset.dragging
+      }
+      activePointerId = null
+      if (!keepVelocity) {
+        velocityRef.current = { vx: 0, vy: 0 }
+      }
+    }
+
     const onPointerDown = (e: PointerEvent) => {
-      if ((e.target as HTMLElement).closest('aside, [role="dialog"], button, [data-camera-ignore]')) return
-      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, time: performance.now() })
+      if (e.button !== 0) return
+      if ((e.target as HTMLElement | null)?.closest('aside, [role="dialog"], button, [data-camera-ignore]')) return
+      suppressClickUntil = 0
+      const now = performance.now()
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, time: now })
 
       if (pointers.size === 2) {
         const pts = [...pointers.values()]
@@ -522,16 +553,16 @@ export function useCamera({
           wx: cur.x + midX / cur.zoom,
           wy: cur.y + midY / cur.zoom,
         }
-        dragActive = false
+        clearDragState(false)
         cancelMotion()
         return
       }
 
       if (pointers.size === 1) {
-        const cur = cameraRef.current
+        activePointerId = e.pointerId
         dragStart = { x: e.clientX, y: e.clientY }
-        dragCamStart = { x: cur.x, y: cur.y }
-        lastMove = { x: e.clientX, y: e.clientY, time: performance.now() }
+        lastDrag = { x: e.clientX, y: e.clientY }
+        lastMove = { x: e.clientX, y: e.clientY, time: now }
         dragActive = false
       }
     }
@@ -555,60 +586,87 @@ export function useCamera({
         const next = clampCamera({ x: pinch.wx - midX / zoom, y: pinch.wy - midY / zoom, zoom }, w, vp, ins)
         cameraRef.current = next
         targetRef.current = next
-        applyDom(next)
-        notifySubscribers()
+        scheduleDomFlush()
         return
       }
 
-      const dx = e.clientX - dragStart.x
-      const dy = e.clientY - dragStart.y
-      if (!dragActive && Math.hypot(dx, dy) >= CAMERA.dragThreshold) {
+      if (e.pointerId !== activePointerId) return
+
+      if (!dragActive) {
+        const dx = e.clientX - dragStart.x
+        const dy = e.clientY - dragStart.y
+        if (Math.hypot(dx, dy) < CAMERA.dragThreshold) return
         dragActive = true
         cancelMotion()
-        root.setPointerCapture(e.pointerId)
+        try {
+          root.setPointerCapture(e.pointerId)
+        } catch {
+          /* ignore if pointer already ended */
+        }
         root.dataset.dragging = 'true'
+        lastDrag = { x: e.clientX, y: e.clientY }
+        lastMove = { x: e.clientX, y: e.clientY, time: now }
+        return
       }
 
-      if (dragActive) {
-        const { world: w, viewport: vp, insets: ins } = envRef.current
-        const cur = cameraRef.current
-        const next = clampCamera(
-          {
-            x: dragCamStart.x - dx / cur.zoom,
-            y: dragCamStart.y - dy / cur.zoom,
-            zoom: cur.zoom,
-          },
-          w,
-          vp,
-          ins,
-        )
-        const dt = Math.max(1, now - lastMove.time)
-        velocityRef.current = {
-          vx: (e.clientX - lastMove.x) / dt,
-          vy: (e.clientY - lastMove.y) / dt,
-        }
-        lastMove = { x: e.clientX, y: e.clientY, time: now }
-        cameraRef.current = next
-        targetRef.current = next
-        applyDom(next)
-        notifySubscribers()
+      const stepX = e.clientX - lastDrag.x
+      const stepY = e.clientY - lastDrag.y
+      if (stepX === 0 && stepY === 0) return
+      lastDrag = { x: e.clientX, y: e.clientY }
+
+      const { world: w, viewport: vp, insets: ins } = envRef.current
+      const cur = cameraRef.current
+      const next = clampCamera(
+        {
+          x: cur.x - stepX / cur.zoom,
+          y: cur.y - stepY / cur.zoom,
+          zoom: cur.zoom,
+        },
+        w,
+        vp,
+        ins,
+      )
+
+      const dt = Math.max(4, Math.min(64, now - lastMove.time))
+      const instVx = Math.max(-3.5, Math.min(3.5, (e.clientX - lastMove.x) / dt))
+      const instVy = Math.max(-3.5, Math.min(3.5, (e.clientY - lastMove.y) / dt))
+      velocityRef.current = {
+        vx: velocityRef.current.vx * 0.45 + instVx * 0.55,
+        vy: velocityRef.current.vy * 0.45 + instVy * 0.55,
       }
+      lastMove = { x: e.clientX, y: e.clientY, time: now }
+      cameraRef.current = next
+      targetRef.current = next
+      scheduleDomFlush()
     }
 
     const onPointerEnd = (e: PointerEvent) => {
       pointers.delete(e.pointerId)
       if (pointers.size < 2) pinch = null
-      if (root.hasPointerCapture(e.pointerId)) root.releasePointerCapture(e.pointerId)
-      if (dragActive) {
-        dragActive = false
-        delete root.dataset.dragging
-        suppressClick = true
-        window.setTimeout(() => {
-          suppressClick = false
-        }, 0)
+      if (root.hasPointerCapture(e.pointerId)) {
+        try {
+          root.releasePointerCapture(e.pointerId)
+        } catch {
+          /* ignore */
+        }
+      }
+      if (e.pointerId !== activePointerId) return
+
+      const wasDragging = dragActive
+      const isCancel = e.type === 'pointercancel' || e.type === 'lostpointercapture'
+      const recentMove = performance.now() - lastMove.time < 80
+      clearDragState(!isCancel && recentMove)
+
+      if (wasDragging) {
+        if (!isCancel) {
+          suppressClickUntil = performance.now() + 100
+        }
+        applyDom(cameraRef.current)
+        notifySubscribers()
         if (
-          Math.abs(velocityRef.current.vx) > 0.015 ||
-          Math.abs(velocityRef.current.vy) > 0.015
+          !isCancel &&
+          recentMove &&
+          (Math.abs(velocityRef.current.vx) > 0.02 || Math.abs(velocityRef.current.vy) > 0.02)
         ) {
           kickLoop()
         } else {
@@ -617,18 +675,29 @@ export function useCamera({
       }
     }
 
+    const onWindowBlur = () => {
+      pointers.clear()
+      pinch = null
+      clearDragState(false)
+    }
+
     root.addEventListener('pointerdown', onPointerDown)
     root.addEventListener('pointermove', onPointerMove)
     root.addEventListener('pointerup', onPointerEnd)
     root.addEventListener('pointercancel', onPointerEnd)
+    root.addEventListener('lostpointercapture', onPointerEnd)
+    window.addEventListener('blur', onWindowBlur)
 
     return () => {
+      if (domFlushRaf) cancelAnimationFrame(domFlushRaf)
       root.removeEventListener('click', onCaptureClick, true)
       root.removeEventListener('wheel', onWheel)
       root.removeEventListener('pointerdown', onPointerDown)
       root.removeEventListener('pointermove', onPointerMove)
       root.removeEventListener('pointerup', onPointerEnd)
       root.removeEventListener('pointercancel', onPointerEnd)
+      root.removeEventListener('lostpointercapture', onPointerEnd)
+      window.removeEventListener('blur', onWindowBlur)
     }
   }, [rootRef, applyDom, cancelMotion, kickLoop, notifySubscribers, panBy])
 
@@ -647,7 +716,7 @@ export function useCamera({
       subscribe,
       getZoomPercent,
     }),
-    [flyTo, fitBounds, fitAll, ensureVisiblePoint, panBy, zoomBy, getCamera, getCenter, subscribe, getZoomPercent, speedRef],
+    [flyTo, fitBounds, fitAll, ensureVisiblePoint, panBy, zoomBy, getCamera, getCenter, subscribe, getZoomPercent],
   )
 }
 

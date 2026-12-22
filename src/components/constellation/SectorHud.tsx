@@ -20,20 +20,20 @@ export function SectorHud({
   subscribeCamera: (cb: () => void) => () => void
   flightLabel: string | null
 }) {
-  const [, setTick] = useState(0)
+  const [cam, setCam] = useState<Camera>({ x: 0, y: 0, zoom: CAMERA.minZoom })
 
   useEffect(() => {
+    setCam(cameraRef.current)
     let last = 0
     return subscribeCamera(() => {
       const now = performance.now()
       if (now - last > 60) {
         last = now
-        setTick((t) => (t + 1) % 100000)
+        setCam(cameraRef.current)
       }
     })
-  }, [subscribeCamera])
+  }, [cameraRef, subscribeCamera])
 
-  const cam = cameraRef.current
   const center =
     viewport.width > 0 && viewport.height > 0
       ? viewCenter(cam, viewport, insets)

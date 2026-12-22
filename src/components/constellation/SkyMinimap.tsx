@@ -3,6 +3,7 @@
 import { useEffect, useState, type RefObject } from 'react'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import type { Camera } from '@/lib/constellation/camera'
+import { CAMERA } from '@/lib/constellation/config'
 import type { Point, Size } from '@/lib/constellation/types'
 
 interface MinimapDot {
@@ -38,20 +39,20 @@ export function SkyMinimap({
   onFlyTo: (point: Point) => void
 }) {
   const [collapsed, setCollapsed] = useState(false)
-  const [, setTick] = useState(0)
+  const [cam, setCam] = useState<Camera>({ x: 0, y: 0, zoom: CAMERA.minZoom })
 
   useEffect(() => {
+    setCam(cameraRef.current)
     let last = 0
     return subscribeCamera(() => {
       const now = performance.now()
       if (now - last > 50) {
         last = now
-        setTick((t) => (t + 1) % 100000)
+        setCam(cameraRef.current)
       }
     })
-  }, [subscribeCamera])
+  }, [cameraRef, subscribeCamera])
 
-  const cam = cameraRef.current
   const viewW = viewport.width > 0 ? viewport.width / Math.max(0.05, cam.zoom) : 0
   const viewH = viewport.height > 0 ? viewport.height / Math.max(0.05, cam.zoom) : 0
 

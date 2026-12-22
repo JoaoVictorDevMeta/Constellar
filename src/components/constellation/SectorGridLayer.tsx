@@ -1,7 +1,8 @@
+import { memo } from 'react'
 import { CAMERA } from '@/lib/constellation/config'
 import type { Size } from '@/lib/constellation/types'
 
-export function SectorGridLayer({ world }: { world: Size }) {
+export const SectorGridLayer = memo(function SectorGridLayer({ world }: { world: Size }) {
   const step = CAMERA.sectorSize
   const cols = Math.ceil(world.width / step)
   const rows = Math.ceil(world.height / step)
@@ -18,6 +19,7 @@ export function SectorGridLayer({ world }: { world: Size }) {
           y2={world.height}
           stroke="var(--grid-color)"
           strokeWidth={1}
+          vectorEffect="non-scaling-stroke"
           strokeDasharray="6 10"
         />
       ))}
@@ -30,6 +32,7 @@ export function SectorGridLayer({ world }: { world: Size }) {
           y2={i * step}
           stroke="var(--grid-color)"
           strokeWidth={1}
+          vectorEffect="non-scaling-stroke"
           strokeDasharray="6 10"
         />
       ))}
@@ -49,4 +52,4 @@ export function SectorGridLayer({ world }: { world: Size }) {
       )}
     </g>
   )
-}
+})

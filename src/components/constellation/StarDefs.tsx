@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { spikePath } from '@/lib/constellation/starShape'
 
 /** IDs dos gradientes/formas, únicos por instância do SVG. */
@@ -32,7 +33,7 @@ const stop = (offset: string, color: string, opacity: number) => (
  * Gradientes e forma compartilhados. As cores vêm de CSS variables (globals.css).
  * Variantes "overdue" existem porque var() em <defs> resolve no <defs>, não na estrela que usa.
  */
-export function StarDefs({ ids }: { ids: SkyIds }) {
+export const StarDefs = memo(function StarDefs({ ids }: { ids: SkyIds }) {
   return (
     <defs>
       {/* brilho difuso atrás da estrela (o "blur" branco) */}
@@ -68,4 +69,4 @@ export function StarDefs({ ids }: { ids: SkyIds }) {
       <path id={ids.spikes} d={SPIKES_D} />
     </defs>
   )
-}
+})

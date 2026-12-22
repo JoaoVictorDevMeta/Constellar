@@ -2,6 +2,7 @@
 
 import {
   forwardRef,
+  memo,
   useCallback,
   useEffect,
   useId,
@@ -9,17 +10,17 @@ import {
   useMemo,
   useRef,
   useState,
-  type RefObject,
 } from 'react'
 import { Maximize2, Minus, Plus } from 'lucide-react'
 import { useCamera, NO_INSETS, type Insets } from '@/hooks/useCamera'
 import { useElementSize } from '@/hooks/useElementSize'
 import { useSkyLayout } from '@/hooks/useSkyLayout'
 import { getAppearance } from '@/lib/constellation/appearance'
+import { minZoomFor } from '@/lib/constellation/camera'
 import { APPEAR, CAMERA, STAR } from '@/lib/constellation/config'
 import { buildConstellations } from '@/lib/constellation/graph'
 import { dominantCategory } from '@/lib/constellation/sectorLayout'
-import type { Bounds, Point, SelectionState, SkyLink, SkyTask } from '@/lib/constellation/types'
+import type { Bounds, Constellation, Point, SelectionState, SkyLink, SkyTask } from '@/lib/constellation/types'
 import { formatDueLabel } from '@/lib/domain/dates'
 import { DebugOverlay } from './DebugOverlay'
 import { SectorGridLayer } from './SectorGridLayer'
@@ -49,7 +50,7 @@ interface Props {
   showSectorGrid: boolean
   showMinimap: boolean
   warpEnabled: boolean
-  speedRef?: RefObject<number>
+  onSpeedChange?: (speed: number) => void
   insets?: Insets
   now: number
   layoutRevision: number
@@ -69,6 +70,45 @@ function shorten(a: Point, b: Point, inset: number): [Point, Point] | null {
   ]
 }
 
+const ConstellationEdges = memo(function ConstellationEdges({
+  constellations,
+  positions,
+  taskById,
+  activeCid,
+}: {
+  constellations: Constellation[]
+  positions: Record<string, Point>
+  taskById: Map<string, SkyTask>
+  activeCid: string | null
+}) {
+  return (
+    <g>
+      {constellations.flatMap((c) =>
+        c.edges.map((e) => {
+          const a = positions[e.from]
+          const b = positions[e.to]
+          if (!a || !b) return null
+          const seg = shorten(a, b, STAR.linkInset)
+          if (!seg) return null
+          const lit =
+            taskById.get(e.from)?.status === 'DONE' &&
+            taskById.get(e.to)?.status === 'DONE'
+          return (
+            <path
+              key={`${e.from}-${e.to}`}
+              pathLength={1}
+              d={`M${seg[0].x.toFixed(1)} ${seg[0].y.toFixed(1)}L${seg[1].x.toFixed(1)} ${seg[1].y.toFixed(1)}`}
+              className={styles.line}
+              data-lit={lit}
+              data-dimmed={activeCid !== null && activeCid !== c.id}
+            />
+          )
+        }),
+      )}
+    </g>
+  )
+})
+
 export const ConstellationLayer = forwardRef<ConstellationLayerHandle, Props>(function ConstellationLayer(
   {
     tasks,
@@ -80,7 +120,7 @@ export const ConstellationLayer = forwardRef<ConstellationLayerHandle, Props>(fu
     showSectorGrid,
     showMinimap,
     warpEnabled,
-    speedRef,
+    onSpeedChange,
     insets = NO_INSETS,
     now,
     layoutRevision,
@@ -91,6 +131,7 @@ export const ConstellationLayer = forwardRef<ConstellationLayerHandle, Props>(fu
   const rootRef = useRef<HTMLDivElement>(null)
   const worldRef = useRef<HTMLDivElement>(null)
   const svgRef = useRef<SVGSVGElement>(null)
+  const svgWorldRef = useRef<SVGGElement>(null)
   const [, viewport] = useElementSize<HTMLDivElement>(rootRef)
   const sizeRef = useRef(viewport)
   useEffect(() => {
@@ -149,23 +190,30 @@ export const ConstellationLayer = forwardRef<ConstellationLayerHandle, Props>(fu
   const camera = useCamera({
     rootRef,
     worldRef,
+    svgWorldRef,
     world,
     viewport,
     insets,
-    speedRef,
+    onSpeedChange,
     onFlightStateChange: setFlightLabel,
   })
 
   useEffect(() => {
+    const raf = requestAnimationFrame(() => {
+      setZoomPct(camera.getZoomPercent())
+    })
     let lastPct = camera.getZoomPercent()
-    setZoomPct(lastPct)
-    return camera.subscribe(() => {
+    const unsubscribe = camera.subscribe(() => {
       const nextPct = camera.getZoomPercent()
       if (nextPct !== lastPct) {
         lastPct = nextPct
         setZoomPct(nextPct)
       }
     })
+    return () => {
+      cancelAnimationFrame(raf)
+      unsubscribe()
+    }
   }, [camera])
 
   const introDoneRef = useRef(false)
@@ -173,8 +221,19 @@ export const ConstellationLayer = forwardRef<ConstellationLayerHandle, Props>(fu
     if (viewport.width <= 0 || viewport.height <= 0 || Object.keys(positions).length === 0) return
     if (introDoneRef.current) return
     introDoneRef.current = true
-    camera.fitAll(true)
-  }, [viewport, positions, camera])
+    const boxes = [...constellationBoxes.values()]
+    if (boxes.length === 0) {
+      camera.fitAll(true)
+      return
+    }
+    const center = {
+      x: boxes.reduce((acc, b) => acc + b.center.x, 0) / boxes.length,
+      y: boxes.reduce((acc, b) => acc + b.center.y, 0) / boxes.length,
+    }
+    const minZ = minZoomFor(world, viewport, insets)
+    const startZoom = Math.min(CAMERA.frameMaxZoom, Math.max(minZ * 2.2, 0.34))
+    camera.flyTo(center, { zoom: startZoom, instant: true })
+  }, [viewport, positions, constellationBoxes, world, insets, camera])
 
   const focusTask = useCallback(
     (taskId: string, opts: { zoom?: number; instant?: boolean } = {}) => {
@@ -358,6 +417,11 @@ export const ConstellationLayer = forwardRef<ConstellationLayerHandle, Props>(fu
     [constellationBoxes, activeCid],
   )
 
+  const handleHoverStar = useCallback((id: string | null) => {
+    if (id !== null && rootRef.current?.dataset.dragging === 'true') return
+    setHoveredId(id)
+  }, [])
+
   const hovered = hoveredId ? taskById.get(hoveredId) : undefined
   const hoveredPoint = hoveredId ? positions[hoveredId] : undefined
 
@@ -375,48 +439,25 @@ export const ConstellationLayer = forwardRef<ConstellationLayerHandle, Props>(fu
             }
           }}
         >
-          <div
-            ref={worldRef}
-            className={styles.world}
-            style={{ width: world.width, height: world.height }}
+          <svg
+            ref={svgRef}
+            className={styles.svg}
+            width={viewport.width || '100%'}
+            height={viewport.height || '100%'}
+            role="group"
+            aria-label="Constelações de tarefas"
           >
-            <svg
-              ref={svgRef}
-              className={styles.svg}
-              width={world.width}
-              height={world.height}
-              viewBox={`0 0 ${world.width} ${world.height}`}
-              role="group"
-              aria-label="Constelações de tarefas"
-            >
-              <StarDefs ids={ids} />
+            <StarDefs ids={ids} />
 
+            <g ref={svgWorldRef}>
               {showSectorGrid && <SectorGridLayer world={world} />}
 
-              <g>
-                {constellations.flatMap((c) =>
-                  c.edges.map((e) => {
-                    const a = positions[e.from]
-                    const b = positions[e.to]
-                    if (!a || !b) return null
-                    const seg = shorten(a, b, STAR.linkInset)
-                    if (!seg) return null
-                    const lit =
-                      taskById.get(e.from)?.status === 'DONE' &&
-                      taskById.get(e.to)?.status === 'DONE'
-                    return (
-                      <path
-                        key={`${e.from}-${e.to}`}
-                        pathLength={1}
-                        d={`M${seg[0].x.toFixed(1)} ${seg[0].y.toFixed(1)}L${seg[1].x.toFixed(1)} ${seg[1].y.toFixed(1)}`}
-                        className={styles.line}
-                        data-lit={lit}
-                        data-dimmed={activeCid !== null && activeCid !== c.id}
-                      />
-                    )
-                  }),
-                )}
-              </g>
+              <ConstellationEdges
+                constellations={constellations}
+                positions={positions}
+                taskById={taskById}
+                activeCid={activeCid}
+              />
 
               <g>
                 {constellations.flatMap((c) =>
@@ -445,14 +486,16 @@ export const ConstellationLayer = forwardRef<ConstellationLayerHandle, Props>(fu
                         ariaLabel={`${task.title}. ${formatDueLabel(task.dueAt, now, ap.done)}`}
                         ids={ids}
                         onSelect={handleSelectStar}
-                        onHover={setHoveredId}
+                        onHover={handleHoverStar}
                       />
                     )
                   }),
                 )}
               </g>
-            </svg>
+            </g>
+          </svg>
 
+          <div ref={worldRef} className={styles.worldOverlay}>
             {categoryLabels.map((label) => (
               <div
                 key={`world-label-${label.id}`}
