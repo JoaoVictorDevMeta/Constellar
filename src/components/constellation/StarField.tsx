@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type RefObject } from 'react'
 import type { ParallaxState } from '@/hooks/useParallax'
-import { STARFIELD } from '@/lib/constellation/config'
+import { CAMERA, STARFIELD } from '@/lib/constellation/config'
 import { createRng, range } from '@/lib/constellation/random'
 
 interface Star {
@@ -11,7 +11,6 @@ interface Star {
   r: number
   alpha: number
   layer: number
-  /** 0 = não pisca. */
   twinkleSpeed: number
   phase: number
 }
@@ -24,7 +23,7 @@ function generateStars(w: number, h: number): Star[] {
   )
   const stars: Star[] = []
   STARFIELD.layers.forEach((layer, li) => {
-    const margin = layer.depth + 4 // folga para o parallax nunca mostrar "borda vazia"
+    const margin = layer.depth + 4
     const count = Math.round(total * layer.share)
     for (let i = 0; i < count; i++) {
       stars.push({
@@ -41,12 +40,34 @@ function generateStars(w: number, h: number): Star[] {
   return stars
 }
 
-/**
- * Pontos brancos quase imperceptíveis do cenário, em 3 camadas de profundidade.
- * Canvas 2D (centenas de pontos): parallax pelo ponteiro, deriva lenta e piscar discreto.
- */
-export function StarField({ parallax }: { parallax: RefObject<ParallaxState> }) {
+function parseColor(raw: string): [number, number, number] {
+  const trimmed = raw.trim()
+  if (trimmed.startsWith('#')) {
+    const hex = trimmed.slice(1)
+    const full = hex.length === 3 ? hex.split('').map((c) => c + c).join('') : hex
+    const n = Number.parseInt(full, 16)
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+  }
+  const nums = trimmed.match(/\d+/g)
+  if (nums && nums.length >= 3) return [Number(nums[0]), Number(nums[1]), Number(nums[2])]
+  return [255, 255, 255]
+}
+
+export function StarField({
+  parallax,
+  speedRef,
+  warpEnabled,
+}: {
+  parallax: RefObject<ParallaxState>
+  speedRef?: RefObject<number>
+  warpEnabled?: boolean
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const warpRef = useRef(warpEnabled ?? true)
+
+  useEffect(() => {
+    warpRef.current = warpEnabled ?? true
+  }, [warpEnabled])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -60,13 +81,39 @@ export function StarField({ parallax }: { parallax: RefObject<ParallaxState> }) 
     let raf = 0
     const start = performance.now()
 
+    let currentRgb = parseColor(getComputedStyle(document.documentElement).getPropertyValue('--starfield-tint'))
+    let targetRgb = currentRgb
+    let colorLerpStart = 0
+    let prevRgb = currentRgb
+
+    const readThemeTint = () => {
+      prevRgb = currentRgb
+      targetRgb = parseColor(getComputedStyle(document.documentElement).getPropertyValue('--starfield-tint'))
+      colorLerpStart = performance.now()
+    }
+
+    const observerTheme = new MutationObserver(readThemeTint)
+    observerTheme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+
     const draw = (now: number) => {
       const t = reduced ? 0 : (now - start) / 1000
       const px = reduced ? 0 : parallax.current.x
       const py = reduced ? 0 : parallax.current.y
+      const speed = reduced || !warpRef.current ? 0 : (speedRef?.current ?? 0)
+
+      const lerpT = Math.min(1, (now - colorLerpStart) / 600)
+      currentRgb = [
+        prevRgb[0] + (targetRgb[0] - prevRgb[0]) * lerpT,
+        prevRgb[1] + (targetRgb[1] - prevRgb[1]) * lerpT,
+        prevRgb[2] + (targetRgb[2] - prevRgb[2]) * lerpT,
+      ]
+      const rgbStr = `rgb(${Math.round(currentRgb[0])}, ${Math.round(currentRgb[1])}, ${Math.round(currentRgb[2])})`
 
       ctx.clearRect(0, 0, w, h)
-      ctx.fillStyle = '#fff'
+      ctx.strokeStyle = rgbStr
+      ctx.fillStyle = rgbStr
+
+      const doWarp = speed > CAMERA.warpSpeedThreshold
 
       for (const s of stars) {
         const layer = STARFIELD.layers[s.layer]
@@ -74,7 +121,6 @@ export function StarField({ parallax }: { parallax: RefObject<ParallaxState> }) 
         const spanX = w + margin * 2
         const spanY = h + margin * 2
 
-        // deriva lenta com "wrap" + deslocamento de parallax (câmera vai p/ o lado do mouse)
         let x = ((((s.x + margin + layer.drift * t) % spanX) + spanX) % spanX) - margin
         let y = ((((s.y + margin + layer.drift * 0.4 * t) % spanY) + spanY) % spanY) - margin
         x -= px * layer.depth
@@ -82,9 +128,19 @@ export function StarField({ parallax }: { parallax: RefObject<ParallaxState> }) 
 
         const twinkle = s.twinkleSpeed > 0 ? 0.65 + 0.35 * Math.sin(t * s.twinkleSpeed + s.phase) : 1
         ctx.globalAlpha = s.alpha * twinkle
-        ctx.beginPath()
-        ctx.arc(x, y, s.r, 0, Math.PI * 2)
-        ctx.fill()
+
+        if (doWarp) {
+          const streak = Math.min(40, speed * layer.cameraFactor * 0.65)
+          ctx.lineWidth = Math.max(0.6, s.r * 1.1)
+          ctx.beginPath()
+          ctx.moveTo(x, y)
+          ctx.lineTo(x - px * streak, y - py * streak - streak * 0.25)
+          ctx.stroke()
+        } else {
+          ctx.beginPath()
+          ctx.arc(x, y, s.r, 0, Math.PI * 2)
+          ctx.fill()
+        }
       }
     }
 
@@ -105,16 +161,17 @@ export function StarField({ parallax }: { parallax: RefObject<ParallaxState> }) 
       if (reduced) draw(start)
     }
 
-    const observer = new ResizeObserver(resize)
-    observer.observe(canvas)
+    const ro = new ResizeObserver(resize)
+    ro.observe(canvas)
     resize()
     if (!reduced) raf = requestAnimationFrame(loop)
 
     return () => {
       cancelAnimationFrame(raf)
-      observer.disconnect()
+      ro.disconnect()
+      observerTheme.disconnect()
     }
-  }, [parallax])
+  }, [parallax, speedRef])
 
   return <canvas ref={canvasRef} aria-hidden className="absolute inset-0 h-full w-full" />
 }

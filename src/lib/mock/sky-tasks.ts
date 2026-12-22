@@ -8,7 +8,7 @@ import type { SkyLink, SkyTask } from '@/lib/constellation/types'
 
 const DAY = 86_400_000
 
-export function getMockSkyGraph(now = Date.now()): { tasks: SkyTask[]; links: SkyLink[] } {
+export function getMockSkyGraph(now: number): { tasks: SkyTask[]; links: SkyLink[] } {
   const due = (days: number) => new Date(now + days * DAY).toISOString()
   const t = (
     id: string,
@@ -23,7 +23,15 @@ export function getMockSkyGraph(now = Date.now()): { tasks: SkyTask[]; links: Sk
     // Cálculo II
     t('t01', 'Prova P2 de Cálculo II', 'PENDING', 3, 'Cálculo II', 'ACADEMIC'),
     t('t02', 'Lista 5 — integrais', 'DONE', -2, 'Cálculo II', 'ACADEMIC'),
-    t('t03', 'Lista 6 — séries', 'PENDING', 1.5, 'Cálculo II', 'ACADEMIC'),
+    {
+      ...t('t03', 'Lista 6 — séries', 'PENDING', 1.5, 'Cálculo II', 'ACADEMIC'),
+      priority: 'HIGH',
+      estimatedMinutes: 90,
+      subtasks: [
+        { id: 'st04', title: 'Questões 1 a 6', done: true },
+        { id: 'st05', title: 'Questões 7 a 12', done: false },
+      ],
+    },
     t('t04', 'Revisar capítulo 7', 'DONE', -4, 'Cálculo II', 'ACADEMIC'),
     t('t05', 'Monitoria de dúvidas', 'PENDING', 2, 'Cálculo II', 'ACADEMIC'),
     // TCC
@@ -53,6 +61,18 @@ export function getMockSkyGraph(now = Date.now()): { tasks: SkyTask[]; links: Sk
     t('t25', 'Treino de sexta', 'DONE', -1, 'Saúde', 'PERSONAL'),
     t('t26', 'Presente de aniversário', 'PENDING', 12, 'Casa', 'PERSONAL'),
     t('t27', 'Ler artigo sobre RAG', 'PENDING', null, 'Estudos', 'ACADEMIC'),
+    {
+      ...t('t28', 'Prova P2 de Cálculo II', 'PENDING', 3, 'Cálculo II', 'ACADEMIC'),
+      priority: 'URGENT',
+      estimatedMinutes: 180,
+      description: 'Foco em séries de Taylor, testes de convergência e integrais impróprias.',
+      tags: ['prova', 'peso-2'],
+      subtasks: [
+        { id: 'st01', title: 'Revisar resumo de séries', done: true },
+        { id: 'st02', title: 'Refazer prova antiga (2025.2)', done: false },
+        { id: 'st03', title: 'Resolver 5 exercícios de Taylor', done: false },
+      ],
+    },
   ]
 
   const links: SkyLink[] = [

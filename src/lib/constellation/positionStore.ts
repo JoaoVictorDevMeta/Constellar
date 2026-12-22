@@ -8,7 +8,7 @@ import type { Point } from './types'
  * A interface (snapshot/commit) não muda.
  */
 
-const KEY = 'constellar:sky-positions:v1'
+const KEY = 'constellar:sky-positions:v2'
 
 let memory: Record<string, Point> | null = null
 

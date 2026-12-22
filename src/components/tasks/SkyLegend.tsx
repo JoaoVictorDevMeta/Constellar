@@ -1,7 +1,7 @@
 /** Legenda discreta no canto (escondida em telas pequenas). */
 export function SkyLegend() {
   return (
-    <ul className="pointer-events-none absolute bottom-6 left-8 z-10 hidden gap-5 text-[11px] text-slate-400 sm:flex">
+    <ul className="pointer-events-none fixed bottom-5 left-5 z-30 hidden gap-5 text-[11px] text-slate-400 sm:flex">
       <li className="flex items-center gap-2">
         <span aria-hidden className="text-base leading-none text-amber-100">✦</span> a concluir
       </li>

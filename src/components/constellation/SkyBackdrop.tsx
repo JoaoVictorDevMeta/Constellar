@@ -4,10 +4,6 @@ import styles from './constellation.module.css'
 
 type CSSVars = CSSProperties & Record<`--${string}`, string | number>
 
-/**
- * Céu preto + blurs azuis. Sem JS: gradientes radiais (baratos) que derivam devagar.
- * O parallax chega por CSS (`--par-x/--par-y`, definidos por useParallax num elemento pai).
- */
 export function SkyBackdrop() {
   return (
     <div aria-hidden className={styles.backdrop}>
@@ -29,7 +25,8 @@ export function SkyBackdrop() {
             className={styles.blob}
             style={
               {
-                background: `radial-gradient(closest-side, rgba(${b.rgb}, ${b.alpha}) 0%, rgba(${b.rgb}, ${(b.alpha * 0.55).toFixed(3)}) 38%, rgba(${b.rgb}, ${(b.alpha * 0.18).toFixed(3)}) 68%, rgba(${b.rgb}, 0) 100%)`,
+                background: `radial-gradient(closest-side, rgba(var(${b.tokenVar})) 0%, rgba(var(${b.tokenVar}), 0.35) 55%, transparent 100%)`,
+                transform: `rotate(${b.rotationDeg ?? 0}deg) scale(${b.rx ?? 1}, ${b.ry ?? 1})`,
                 '--drift-dur': `${b.drift}s`,
               } as CSSVars
             }

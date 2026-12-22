@@ -1,23 +1,27 @@
-/**
- * Tipos do "céu". São independentes do Prisma de propósito:
- * a camada visual não conhece o banco, só recebe SkyTask/SkyLink.
- * O adaptador Task (Prisma) → SkyTask fica em lib/constellation/adapters (próximo passo).
- */
-
 export type SkyTaskStatus = 'PENDING' | 'IN_PROGRESS' | 'DONE' | 'CANCELED'
 export type SkyAreaKind = 'ACADEMIC' | 'WORK' | 'PERSONAL'
+export type SkyTaskPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT'
+
+export interface SkySubtask {
+  id: string
+  title: string
+  done: boolean
+}
 
 export interface SkyTask {
   id: string
   title: string
+  description?: string
   status: SkyTaskStatus
-  /** ISO 8601 (UTC). */
+  priority?: SkyTaskPriority
+  estimatedMinutes?: number
+  tags?: string[]
+  subtasks?: SkySubtask[]
   dueAt: string | null
   areaName?: string
   areaKind?: SkyAreaKind
 }
 
-/** Ligação entre duas tasks. Tasks ligadas (direta ou indiretamente) formam uma constelação. */
 export interface SkyLink {
   from: string
   to: string
@@ -28,11 +32,29 @@ export interface Point {
   y: number
 }
 
-/** Componente conexo do grafo de tasks. Uma task sem ligações é uma constelação de 1 estrela. */
+export interface Size {
+  width: number
+  height: number
+}
+
+export interface Bounds {
+  left: number
+  top: number
+  right: number
+  bottom: number
+}
+
 export interface Constellation {
-  /** Menor id entre os membros — estável enquanto o grupo não muda. */
   id: string
-  /** Ordem de busca em largura a partir do id mais baixo (usada na animação de "formação"). */
   taskIds: string[]
   edges: SkyLink[]
 }
+
+export interface SelectionState {
+  categoryKey: string | null
+  constellationId: string | null
+  taskId: string | null
+}
+
+export type ThemeId = 'atual' | 'holo' | 'aurora'
+export type FontPresetId = 'normal' | 'ops' | 'astral' | 'scifi' | 'cosmos'

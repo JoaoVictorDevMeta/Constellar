@@ -1,28 +1,59 @@
 'use client'
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react'
+import { Maximize2, Minus, Plus } from 'lucide-react'
+import { useCamera, NO_INSETS, type Insets } from '@/hooks/useCamera'
 import { useElementSize } from '@/hooks/useElementSize'
 import { useSkyLayout } from '@/hooks/useSkyLayout'
 import { getAppearance } from '@/lib/constellation/appearance'
-import { APPEAR, STAR } from '@/lib/constellation/config'
+import { APPEAR, CAMERA, STAR } from '@/lib/constellation/config'
 import { buildConstellations } from '@/lib/constellation/graph'
-import type { Point, SkyLink, SkyTask } from '@/lib/constellation/types'
+import { dominantCategory } from '@/lib/constellation/sectorLayout'
+import type { Bounds, Point, SelectionState, SkyLink, SkyTask } from '@/lib/constellation/types'
 import { formatDueLabel } from '@/lib/domain/dates'
+import { DebugOverlay } from './DebugOverlay'
+import { SectorGridLayer } from './SectorGridLayer'
+import { SectorHud } from './SectorHud'
+import { SkyMinimap } from './SkyMinimap'
 import { StarDefs, makeSkyIds } from './StarDefs'
 import { StarNode } from './StarNode'
 import { StarTooltip } from './StarTooltip'
 import styles from './constellation.module.css'
 
+export interface ConstellationLayerHandle {
+  focusTask: (taskId: string, opts?: { zoom?: number; instant?: boolean }) => void
+  focusConstellation: (constellationId: string, opts?: { instant?: boolean }) => void
+  focusCategory: (category: string, opts?: { instant?: boolean }) => void
+  fitAll: (instant?: boolean) => void
+  zoomBy: (factor: number) => void
+  panBy: (dx: number, dy: number) => void
+}
+
 interface Props {
   tasks: SkyTask[]
   links: SkyLink[]
-  selectedId: string | null
-  onSelect: (id: string | null) => void
-  /** Mostra os nomes das tasks diretamente na constelação. */
+  selection: SelectionState
+  onSelectionChange: (next: SelectionState) => void
+  onBackgroundClick?: () => void
   showLabels: boolean
-  /** Alvo de foco vindo do menu lateral (ex.: ao clicar numa categoria ou task). */
-  focusTarget: { id: string; nonce: number } | null
+  showSectorGrid: boolean
+  showMinimap: boolean
+  warpEnabled: boolean
+  speedRef?: RefObject<number>
+  insets?: Insets
   now: number
+  layoutRevision: number
+  debug?: boolean
 }
 
 function shorten(a: Point, b: Point, inset: number): [Point, Point] | null {
@@ -38,272 +69,487 @@ function shorten(a: Point, b: Point, inset: number): [Point, Point] | null {
   ]
 }
 
-export function ConstellationLayer({
-  tasks,
-  links,
-  selectedId,
-  onSelect,
-  showLabels,
-  focusTarget,
-  now,
-}: Props) {
-  const [ref, { width, height }] = useElementSize<HTMLDivElement>()
-  const ids = makeSkyIds(useId())
+export const ConstellationLayer = forwardRef<ConstellationLayerHandle, Props>(function ConstellationLayer(
+  {
+    tasks,
+    links,
+    selection,
+    onSelectionChange,
+    onBackgroundClick,
+    showLabels,
+    showSectorGrid,
+    showMinimap,
+    warpEnabled,
+    speedRef,
+    insets = NO_INSETS,
+    now,
+    layoutRevision,
+    debug = false,
+  },
+  ref,
+) {
+  const rootRef = useRef<HTMLDivElement>(null)
+  const worldRef = useRef<HTMLDivElement>(null)
+  const svgRef = useRef<SVGSVGElement>(null)
+  const [, viewport] = useElementSize<HTMLDivElement>(rootRef)
+  const sizeRef = useRef(viewport)
+  useEffect(() => {
+    sizeRef.current = viewport
+  }, [viewport])
+
+  const rawId = useId()
+  const ids = useMemo(() => makeSkyIds(rawId), [rawId])
+
   const [hoveredId, setHoveredId] = useState<string | null>(null)
+  const [flightLabel, setFlightLabel] = useState<string | null>(null)
+  const [zoomPct, setZoomPct] = useState(10)
 
   const constellations = useMemo(() => buildConstellations(tasks, links), [tasks, links])
-
-  // Mundo virtual cresce conforme a quantidade de constelações
-  const scaleFactor = useMemo(
-    () => Math.max(1.2, Math.sqrt(Math.max(1, constellations.length) / 5)),
-    [constellations.length],
-  )
-  const worldW = Math.round(Math.max(width, 1280) * scaleFactor)
-  const worldH = Math.round(Math.max(height, 800) * scaleFactor)
-
-  const positions = useSkyLayout(constellations, worldW, worldH)
   const taskById = useMemo(() => new Map(tasks.map((t) => [t.id, t])), [tasks])
 
-  // Estado de pan (deslocamento da câmera)
-  const [pan, setPan] = useState<Point>({ x: 0, y: 0 })
-  const dragRef = useRef<{ startX: number; startY: number; panX: number; panY: number; moved: boolean } | null>(null)
+  const { positions, world } = useSkyLayout(constellations, layoutRevision)
 
-  const clampPan = useCallback(
-    (x: number, y: number): Point => {
-      const minX = Math.min(0, width - worldW)
-      const minY = Math.min(0, height - worldH)
-      return {
-        x: Math.max(minX, Math.min(0, x)),
-        y: Math.max(minY, Math.min(0, y)),
+  const pendingFocusRef = useRef<
+    | { kind: 'task'; id: string; zoom?: number; instant?: boolean }
+    | { kind: 'constellation'; id: string; instant?: boolean }
+    | { kind: 'category'; name: string; instant?: boolean }
+    | null
+  >(null)
+  const pendingStarEnsureRef = useRef<string | null>(null)
+
+  const constellationBoxes = useMemo(() => {
+    const out = new Map<string, Bounds & { center: Point; category: string }>()
+    for (const c of constellations) {
+      let left = Infinity
+      let top = Infinity
+      let right = -Infinity
+      let bottom = -Infinity
+      for (const id of c.taskIds) {
+        const p = positions[id]
+        if (!p) continue
+        left = Math.min(left, p.x)
+        top = Math.min(top, p.y)
+        right = Math.max(right, p.x)
+        bottom = Math.max(bottom, p.y)
+      }
+      if (Number.isFinite(left)) {
+        out.set(c.id, {
+          left: left - 80,
+          top: top - 80,
+          right: right + 80,
+          bottom: bottom + 80,
+          center: { x: (left + right) / 2, y: (top + bottom) / 2 },
+          category: dominantCategory(c, taskById),
+        })
+      }
+    }
+    return out
+  }, [constellations, positions, taskById])
+
+  const camera = useCamera({
+    rootRef,
+    worldRef,
+    world,
+    viewport,
+    insets,
+    speedRef,
+    onFlightStateChange: setFlightLabel,
+  })
+
+  useEffect(() => {
+    let lastPct = camera.getZoomPercent()
+    setZoomPct(lastPct)
+    return camera.subscribe(() => {
+      const nextPct = camera.getZoomPercent()
+      if (nextPct !== lastPct) {
+        lastPct = nextPct
+        setZoomPct(nextPct)
+      }
+    })
+  }, [camera])
+
+  const introDoneRef = useRef(false)
+  useEffect(() => {
+    if (viewport.width <= 0 || viewport.height <= 0 || Object.keys(positions).length === 0) return
+    if (introDoneRef.current) return
+    introDoneRef.current = true
+    camera.fitAll(true)
+  }, [viewport, positions, camera])
+
+  const focusTask = useCallback(
+    (taskId: string, opts: { zoom?: number; instant?: boolean } = {}) => {
+      const p = positions[taskId]
+      const vp = sizeRef.current
+      if (!p || vp.width <= 0 || vp.height <= 0) {
+        pendingFocusRef.current = { kind: 'task', id: taskId, ...opts }
+        return
+      }
+      const curZoom = camera.getCamera().zoom
+      const task = taskById.get(taskId)
+      camera.flyTo(p, {
+        zoom: opts.zoom ?? Math.max(curZoom, CAMERA.focusZoom),
+        instant: opts.instant,
+        label: task?.title ?? null,
+      })
+    },
+    [positions, taskById, camera],
+  )
+
+  const focusConstellation = useCallback(
+    (constellationId: string, opts: { instant?: boolean } = {}) => {
+      const box = constellationBoxes.get(constellationId)
+      const vp = sizeRef.current
+      if (!box || vp.width <= 0 || vp.height <= 0) {
+        pendingFocusRef.current = { kind: 'constellation', id: constellationId, ...opts }
+        return
+      }
+      camera.fitBounds(box, {
+        padding: CAMERA.framePadding,
+        maxZoom: CAMERA.frameMaxZoom,
+        instant: opts.instant,
+        label: box.category,
+      })
+    },
+    [constellationBoxes, camera],
+  )
+
+  const focusCategory = useCallback(
+    (category: string, opts: { instant?: boolean } = {}) => {
+      const matching = [...constellationBoxes.entries()].filter(([, b]) => b.category === category)
+      const vp = sizeRef.current
+      if (matching.length === 0 || vp.width <= 0 || vp.height <= 0) {
+        pendingFocusRef.current = { kind: 'category', name: category, ...opts }
+        return
+      }
+      const union: Bounds = {
+        left: Math.min(...matching.map(([, b]) => b.left)),
+        top: Math.min(...matching.map(([, b]) => b.top)),
+        right: Math.max(...matching.map(([, b]) => b.right)),
+        bottom: Math.max(...matching.map(([, b]) => b.bottom)),
+      }
+      const availW = Math.max(1, vp.width - insets.left - insets.right - CAMERA.framePadding * 2)
+      const availH = Math.max(1, vp.height - insets.top - insets.bottom - CAMERA.framePadding * 2)
+      const estZoom = Math.min(
+        availW / Math.max(1, union.right - union.left),
+        availH / Math.max(1, union.bottom - union.top),
+      )
+      if (estZoom >= 0.3) {
+        camera.fitBounds(union, {
+          padding: CAMERA.framePadding,
+          maxZoom: CAMERA.frameMaxZoom,
+          instant: opts.instant,
+          label: category,
+        })
+      } else {
+        const curCenter = camera.getCenter()
+        matching.sort(
+          ([, a], [, b]) =>
+            Math.hypot(a.center.x - curCenter.x, a.center.y - curCenter.y) -
+            Math.hypot(b.center.x - curCenter.x, b.center.y - curCenter.y),
+        )
+        const [, box] = matching[0]
+        camera.fitBounds(box, {
+          padding: CAMERA.framePadding,
+          maxZoom: CAMERA.frameMaxZoom,
+          instant: opts.instant,
+          label: category,
+        })
       }
     },
-    [width, height, worldW, worldH],
+    [constellationBoxes, insets, camera],
   )
 
-  // Centraliza o mundo ao carregar
   useEffect(() => {
-    if (width > 0 && height > 0) {
-      setPan(clampPan((width - worldW) / 2, (height - worldH) / 2))
+    const pending = pendingFocusRef.current
+    if (!pending || viewport.width <= 0 || viewport.height <= 0 || Object.keys(positions).length === 0) {
+      return
     }
-  }, [width, height, worldW, worldH, clampPan])
+    pendingFocusRef.current = null
+    if (pending.kind === 'task') focusTask(pending.id, pending)
+    else if (pending.kind === 'constellation') focusConstellation(pending.id, pending)
+    else focusCategory(pending.name, pending)
+  }, [viewport, positions, focusTask, focusConstellation, focusCategory])
 
-  const px = useCallback(
-    (id: string): Point | null => {
-      const p = positions[id]
-      return p ? { x: p.x * worldW, y: p.y * worldH } : null
-    },
-    [positions, worldW, worldH],
+  useEffect(() => {
+    const ensureId = pendingStarEnsureRef.current
+    if (!ensureId || selection.taskId !== ensureId) return
+    pendingStarEnsureRef.current = null
+    const pt = positions[ensureId]
+    if (!pt) return
+    const task = taskById.get(ensureId)
+    if (camera.getCamera().zoom < 0.6) {
+      camera.flyTo(pt, { zoom: 0.9, label: task?.title ?? null })
+    } else {
+      camera.ensureVisible(pt, CAMERA.ensureMargin)
+    }
+  }, [selection.taskId, insets, positions, taskById, camera])
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      focusTask,
+      focusConstellation,
+      focusCategory,
+      fitAll: camera.fitAll,
+      zoomBy: camera.zoomBy,
+      panBy: camera.panBy,
+    }),
+    [focusTask, focusConstellation, focusCategory, camera],
   )
 
-  // Foca suavemente numa task quando selecionada pelo menu lateral
-  useEffect(() => {
-    if (!focusTarget || width === 0 || height === 0) return
-    const p = px(focusTarget.id)
-    if (!p) return
-    setPan(clampPan(width / 2 - p.x, height / 2 - p.y))
-  }, [focusTarget, px, width, height, clampPan])
-
-  // Metadados de constelação por task
   const meta = useMemo(() => {
-    const m = new Map<string, { cid: string; delay: number }>()
-    constellations.forEach((c, ci) =>
+    const m = new Map<string, { cid: string; category: string; delay: number }>()
+    constellations.forEach((c, ci) => {
+      const cat = dominantCategory(c, taskById)
       c.taskIds.forEach((id, i) =>
         m.set(id, {
           cid: c.id,
+          category: cat,
           delay: APPEAR.baseMs + ci * APPEAR.constellationStaggerMs + i * APPEAR.nodeStaggerMs,
         }),
-      ),
-    )
+      )
+    })
     return m
-  }, [constellations])
+  }, [constellations, taskById])
 
-  const activeId = hoveredId ?? selectedId
-  const activeCid = activeId ? (meta.get(activeId)?.cid ?? null) : null
+  const activeCid = hoveredId ? (meta.get(hoveredId)?.cid ?? null) : selection.constellationId
 
-  // Navegação por setas dentro da constelação selecionada
-  useEffect(() => {
-    if (!selectedId) return
-    const cid = meta.get(selectedId)?.cid
-    if (!cid) return
-    const constellation = constellations.find((c) => c.id === cid)
-    if (!constellation || constellation.taskIds.length <= 1) return
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (!['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(e.key)) return
-      const tag = (e.target as HTMLElement | null)?.tagName
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return
-
-      e.preventDefault()
-      const idx = constellation.taskIds.indexOf(selectedId)
-      if (idx === -1) return
-      const delta = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1
-      const nextIdx = (idx + delta + constellation.taskIds.length) % constellation.taskIds.length
-      const nextId = constellation.taskIds[nextIdx]
-      onSelect(nextId)
-      const p = px(nextId)
-      if (p) setPan(clampPan(width / 2 - p.x, height / 2 - p.y))
-    }
-
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [selectedId, meta, constellations, onSelect, px, width, height, clampPan])
-
-  const handleSelect = useCallback(
-    (id: string) => onSelect(id === selectedId ? null : id),
-    [onSelect, selectedId],
+  const handleSelectStar = useCallback(
+    (id: string) => {
+      const m = meta.get(id)
+      const isSame = selection.taskId === id
+      pendingStarEnsureRef.current = isSame ? null : id
+      onSelectionChange({
+        taskId: isSame ? null : id,
+        constellationId: m?.cid ?? null,
+        categoryKey: m?.category ?? null,
+      })
+    },
+    [meta, selection.taskId, onSelectionChange],
   )
 
-  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if ((e.target as Element).closest(`.${styles.node}`)) return
-    dragRef.current = { startX: e.clientX, startY: e.clientY, panX: pan.x, panY: pan.y, moved: false }
-    e.currentTarget.setPointerCapture(e.pointerId)
-  }
+  const minimapDots = useMemo(
+    () =>
+      constellations
+        .map((c) => {
+          const box = constellationBoxes.get(c.id)
+          if (!box) return null
+          const firstTask = c.taskIds.map((id) => taskById.get(id)).find(Boolean)
+          return {
+            id: c.id,
+            category: firstTask?.areaKind ?? 'PERSONAL',
+            x: box.center.x,
+            y: box.center.y,
+          }
+        })
+        .filter((x): x is NonNullable<typeof x> => x !== null),
+    [constellations, constellationBoxes, taskById],
+  )
 
-  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const d = dragRef.current
-    if (!d) return
-    const dx = e.clientX - d.startX
-    const dy = e.clientY - d.startY
-    if (Math.abs(dx) > 4 || Math.abs(dy) > 4) d.moved = true
-    setPan(clampPan(d.panX + dx, d.panY + dy))
-  }
+  const categoryLabels = useMemo(
+    () =>
+      [...constellationBoxes.entries()].map(([cid, box]) => ({
+        id: cid,
+        category: box.category,
+        active: cid === activeCid,
+        x: box.center.x,
+        y: box.top - 36,
+      })),
+    [constellationBoxes, activeCid],
+  )
 
-  const onPointerUp = () => {
-    const d = dragRef.current
-    dragRef.current = null
-    if (d && !d.moved) onSelect(null)
-  }
-
-  const ready = width > 0 && height > 0
   const hovered = hoveredId ? taskById.get(hoveredId) : undefined
-  const hoveredPoint = hoveredId ? px(hoveredId) : null
+  const hoveredPoint = hoveredId ? positions[hoveredId] : undefined
 
   return (
-    <div
-      ref={ref}
-      className={styles.layer}
-      style={{ pointerEvents: 'auto', cursor: dragRef.current ? 'grabbing' : 'grab', touchAction: 'none' }}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerUp}
-    >
-      {ready && (
-        <svg
-          className={styles.svg}
-          width={worldW}
-          height={worldH}
-          viewBox={`0 0 ${worldW} ${worldH}`}
-          role="group"
-          aria-label="Constelações de tarefas"
-          style={{
-            transform: `translate3d(${pan.x.toFixed(1)}px, ${pan.y.toFixed(1)}px, 0)`,
-            transition: dragRef.current ? 'none' : 'transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)',
+    <>
+      {/* Camada 1A (z-10): mapa interativo de constelações e estrelas */}
+      <div className="fixed inset-0 z-10">
+        <div
+          ref={rootRef}
+          className={styles.layer}
+          data-warp={warpEnabled}
+          onClick={(e) => {
+            if (e.target === rootRef.current || e.target === svgRef.current) {
+              onBackgroundClick?.()
+            }
           }}
         >
-          <StarDefs ids={ids} />
+          <div
+            ref={worldRef}
+            className={styles.world}
+            style={{ width: world.width, height: world.height }}
+          >
+            <svg
+              ref={svgRef}
+              className={styles.svg}
+              width={world.width}
+              height={world.height}
+              viewBox={`0 0 ${world.width} ${world.height}`}
+              role="group"
+              aria-label="Constelações de tarefas"
+            >
+              <StarDefs ids={ids} />
 
-          {/* Nomes das categorias atrás das constelações */}
-          <g aria-hidden>
-            {constellations.map((c) => {
-              const pts = c.taskIds.map(px).filter((p): p is Point => p !== null)
-              if (pts.length === 0) return null
-              const cx = pts.reduce((s, p) => s + p.x, 0) / pts.length
-              const cy = pts.reduce((s, p) => s + p.y, 0) / pts.length
-              const category = taskById.get(c.taskIds[0])?.areaName
-              if (!category) return null
-              return (
-                <text
-                  key={`cat-${c.id}`}
-                  x={cx}
-                  y={cy}
-                  textAnchor="middle"
-                  dominantBaseline="middle"
-                  className={styles.categoryLabel}
-                  data-active={activeCid === c.id}
-                  data-dimmed={activeCid !== null && activeCid !== c.id}
-                >
-                  {category}
-                </text>
-              )
-            })}
-          </g>
+              {showSectorGrid && <SectorGridLayer world={world} />}
 
-          {/* Ligações */}
-          <g>
-            {constellations.flatMap((c) =>
-              c.edges.map((e) => {
-                const a = px(e.from)
-                const b = px(e.to)
-                if (!a || !b) return null
-                const seg = shorten(a, b, STAR.linkInset)
-                if (!seg) return null
-                const lit = taskById.get(e.from)?.status === 'DONE' && taskById.get(e.to)?.status === 'DONE'
-                const delay = Math.max(
-                  0,
-                  Math.max(meta.get(e.from)?.delay ?? 0, meta.get(e.to)?.delay ?? 0) - 260,
-                )
-                return (
-                  <path
-                    key={`${e.from}-${e.to}`}
-                    d={`M${seg[0].x.toFixed(1)} ${seg[0].y.toFixed(1)}L${seg[1].x.toFixed(1)} ${seg[1].y.toFixed(1)}`}
-                    pathLength={1}
-                    className={styles.line}
-                    data-lit={lit}
-                    data-dimmed={activeCid !== null && activeCid !== c.id}
-                    style={{ animationDelay: `${Math.round(delay)}ms` }}
-                  />
-                )
-              }),
+              <g>
+                {constellations.flatMap((c) =>
+                  c.edges.map((e) => {
+                    const a = positions[e.from]
+                    const b = positions[e.to]
+                    if (!a || !b) return null
+                    const seg = shorten(a, b, STAR.linkInset)
+                    if (!seg) return null
+                    const lit =
+                      taskById.get(e.from)?.status === 'DONE' &&
+                      taskById.get(e.to)?.status === 'DONE'
+                    return (
+                      <path
+                        key={`${e.from}-${e.to}`}
+                        pathLength={1}
+                        d={`M${seg[0].x.toFixed(1)} ${seg[0].y.toFixed(1)}L${seg[1].x.toFixed(1)} ${seg[1].y.toFixed(1)}`}
+                        className={styles.line}
+                        data-lit={lit}
+                        data-dimmed={activeCid !== null && activeCid !== c.id}
+                      />
+                    )
+                  }),
+                )}
+              </g>
+
+              <g>
+                {constellations.flatMap((c) =>
+                  c.taskIds.map((id) => {
+                    const task = taskById.get(id)
+                    const p = positions[id]
+                    if (!task || !p) return null
+                    const ap = getAppearance(task, now)
+                    const m = meta.get(id)!
+                    return (
+                      <StarNode
+                        key={id}
+                        id={id}
+                        title={task.title}
+                        showLabel={showLabels}
+                        x={p.x}
+                        y={p.y}
+                        done={ap.done}
+                        overdue={ap.overdue}
+                        spikeRadius={ap.spikeRadius}
+                        glowRadius={ap.glowRadius}
+                        glowOpacity={ap.glowOpacity}
+                        appearDelay={m.delay}
+                        selected={selection.taskId === id}
+                        dimmed={activeCid !== null && activeCid !== m.cid}
+                        ariaLabel={`${task.title}. ${formatDueLabel(task.dueAt, now, ap.done)}`}
+                        ids={ids}
+                        onSelect={handleSelectStar}
+                        onHover={setHoveredId}
+                      />
+                    )
+                  }),
+                )}
+              </g>
+            </svg>
+
+            {categoryLabels.map((label) => (
+              <div
+                key={`world-label-${label.id}`}
+                className={styles.screenCategoryLabel}
+                data-active={label.active}
+                style={{ left: label.x, top: label.y }}
+              >
+                {label.category}
+              </div>
+            ))}
+
+            {hovered && hoveredPoint && (
+              <StarTooltip
+                title={hovered.title}
+                subtitle={[hovered.areaName, formatDueLabel(hovered.dueAt, now, hovered.status === 'DONE')]
+                  .filter(Boolean)
+                  .join(' · ')}
+                x={hoveredPoint.x}
+                y={hoveredPoint.y}
+              />
             )}
-          </g>
+          </div>
+        </div>
+      </div>
 
-          {/* Estrelas */}
-          <g>
-            {constellations.flatMap((c) => c.taskIds).map((id) => {
-              const task = taskById.get(id)
-              const p = px(id)
-              if (!task || !p) return null
-              const ap = getAppearance(task, now)
-              const m = meta.get(id)!
-              return (
-                <StarNode
-                  key={id}
-                  id={id}
-                  title={task.title}
-                  showLabel={showLabels}
-                  x={p.x}
-                  y={p.y}
-                  done={ap.done}
-                  overdue={ap.overdue}
-                  spikeRadius={ap.spikeRadius}
-                  glowRadius={ap.glowRadius}
-                  glowOpacity={ap.glowOpacity}
-                  appearDelay={m.delay}
-                  selected={selectedId === id}
-                  dimmed={activeCid !== null && activeCid !== m.cid}
-                  ariaLabel={`${task.title}. ${formatDueLabel(task.dueAt, now, ap.done)}`}
-                  ids={ids}
-                  onSelect={handleSelect}
-                  onHover={setHoveredId}
-                />
-              )
-            })}
-          </g>
-        </svg>
-      )}
-
-      {hovered && hoveredPoint && (
-        <StarTooltip
-          title={hovered.title}
-          subtitle={[hovered.areaName, formatDueLabel(hovered.dueAt, now, hovered.status === 'DONE')]
-            .filter(Boolean)
-            .join(' · ')}
-          x={hoveredPoint.x + pan.x}
-          y={hoveredPoint.y + pan.y}
-          containerWidth={width}
+      {/* Camada 1B (z-20): métodos e controles de navegação do mapa (isolados do drag/wheel do mapa) */}
+      <div className="pointer-events-none fixed inset-0 z-20">
+        <SectorHud
+          viewport={viewport}
+          insets={insets}
+          cameraRef={camera.cameraRef}
+          subscribeCamera={camera.subscribe}
+          flightLabel={flightLabel}
         />
-      )}
-    </div>
+
+        {showMinimap && (
+          <SkyMinimap
+            world={world}
+            viewport={viewport}
+            hasRightPanel={insets.right > 300}
+            dots={minimapDots}
+            selectedConstellationId={selection.constellationId}
+            cameraRef={camera.cameraRef}
+            subscribeCamera={camera.subscribe}
+            onFlyTo={(pt) =>
+              camera.flyTo(pt, {
+                zoom: Math.max(camera.getCamera().zoom, CAMERA.focusZoom),
+              })
+            }
+          />
+        )}
+
+        <div
+          data-camera-ignore
+          className="glass pointer-events-auto fixed bottom-5 right-5 z-20 flex w-fit items-center gap-1.5 rounded-full px-2 py-1.5 text-sm"
+        >
+          <button
+            type="button"
+            onClick={() => camera.zoomBy(1 / CAMERA.zoomStep)}
+            aria-label="Diminuir zoom"
+            className="rounded-full p-2 text-slate-200 transition hover:bg-white/10 hover:text-white"
+          >
+            <Minus className="size-4" />
+          </button>
+          <span className="min-w-[52px] text-center text-xs font-medium tabular-nums text-sky-100">
+            {zoomPct}%
+          </span>
+          <button
+            type="button"
+            onClick={() => camera.zoomBy(CAMERA.zoomStep)}
+            aria-label="Aumentar zoom"
+            className="rounded-full p-2 text-slate-200 transition hover:bg-white/10 hover:text-white"
+          >
+            <Plus className="size-4" />
+          </button>
+          <div className="mx-0.5 h-4 w-px bg-white/15" />
+          <button
+            type="button"
+            onClick={() => camera.fitAll(false)}
+            title="Visão geral do céu (0)"
+            aria-label="Visão geral do céu"
+            className="rounded-full p-2 text-slate-200 transition hover:bg-white/10 hover:text-white"
+          >
+            <Maximize2 className="size-4" />
+          </button>
+        </div>
+
+        {debug && (
+          <DebugOverlay
+            camera={camera.getCamera()}
+            viewport={viewport}
+            insets={insets}
+            selectedConstellationId={selection.constellationId}
+            boxes={[...constellationBoxes.entries()].map(([id, b]) => ({ id, bounds: b }))}
+          />
+        )}
+      </div>
+    </>
   )
-}
+})

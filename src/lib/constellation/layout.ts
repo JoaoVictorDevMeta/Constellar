@@ -1,53 +1,57 @@
 import { SKY_LAYOUT, type LayoutConfig } from './config'
 import { createRng, range, type Rng } from './random'
-import type { Constellation, Point } from './types'
-
-interface Size {
-  width: number
-  height: number
-}
-interface Bounds {
-  left: number
-  top: number
-  right: number
-  bottom: number
-}
+import type { Bounds, Constellation, Point, Size } from './types'
 
 const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 
-const ccw = (a: Point, b: Point, c: Point) => (c.y - a.y) * (b.x - a.x) - (b.y - a.y) * (c.x - a.x)
+const ccw = (a: Point, b: Point, c: Point) =>
+  (c.y - a.y) * (b.x - a.x) - (b.y - a.y) * (c.x - a.x)
 
-/** Cruzamento próprio (as pontas encostando não contam). */
 function segmentsCross(a: Point, b: Point, c: Point, d: Point): boolean {
   return ccw(a, c, d) * ccw(b, c, d) < 0 && ccw(a, b, c) * ccw(a, b, d) < 0
 }
 
-const clampTo = (b: Bounds, p: Point): Point => ({
-  x: Math.min(b.right, Math.max(b.left, p.x)),
-  y: Math.min(b.bottom, Math.max(b.top, p.y)),
-})
+function pointToSegmentDist(p: Point, a: Point, b: Point): number {
+  const vx = b.x - a.x
+  const vy = b.y - a.y
+  const lenSq = vx * vx + vy * vy
+  if (lenSq === 0) return dist(p, a)
+  const t = Math.max(0, Math.min(1, ((p.x - a.x) * vx + (p.y - a.y) * vy) / lenSq))
+  return dist(p, { x: a.x + t * vx, y: a.y + t * vy })
+}
+
+function boxGapBetween(a: Bounds, b: Bounds): number {
+  const dx = Math.max(0, b.left - a.right, a.left - b.right)
+  const dy = Math.max(0, b.top - a.bottom, a.top - b.bottom)
+  if (dx === 0 && dy === 0) return -1
+  return Math.hypot(dx, dy)
+}
+
+export function computeWorldSize(
+  constellations: readonly Constellation[],
+  cfg: LayoutConfig = SKY_LAYOUT,
+): Size {
+  const count = Math.max(1, constellations.length)
+  const avgDiam = 460
+  const areaPerConstellation = Math.PI * Math.pow(avgDiam / 2 + cfg.constellationGap / 2, 2)
+  const totalArea = (count * areaPerConstellation) / Math.max(0.05, cfg.worldPacking)
+  const side = Math.sqrt(totalArea)
+  const width = Math.max(cfg.worldMin.width, Math.ceil(side * 1.25 + cfg.worldPadding * 2))
+  const height = Math.max(cfg.worldMin.height, Math.ceil(side * 0.8 + cfg.worldPadding * 2))
+  return { width, height }
+}
 
 export function responsiveScale(size: Size, cfg: LayoutConfig = SKY_LAYOUT): number {
   const s = Math.min(size.width, size.height) / cfg.referenceSize
   return Math.min(cfg.maxScale, Math.max(cfg.minScale, s))
 }
 
-/**
- * Decide onde cada estrela fica.
- *
- * - Cada constelação sorteia um centro afastado das demais (best-candidate: de N sorteios, o mais
- *   longe de tudo) e cresce como uma árvore: cada estrela nasce perto de uma vizinha já posicionada.
- * - Regras (relaxadas aos poucos se o céu estiver cheio): distância mínima entre estrelas,
- *   distância maior entre constelações diferentes, e ligações que não se cruzam.
- * - Determinístico (PRNG com seed). `fixed` mantém posições já decididas: só o que é novo é sorteado.
- *
- * Entrada e saída em coordenadas NORMALIZADAS (0..1), independentes do tamanho da tela.
- */
 export function layoutConstellations(
   constellations: readonly Constellation[],
   size: Size,
   fixed: Readonly<Record<string, Point>> = {},
   overrides: Partial<LayoutConfig> = {},
+  hint?: Point,
 ): Record<string, Point> {
   const cfg: LayoutConfig = { ...SKY_LAYOUT, ...overrides }
   const { width, height } = size
@@ -56,16 +60,15 @@ export function layoutConstellations(
   const k = responsiveScale(size, cfg)
   const minStar = cfg.minStarDistance * k
   const gap = cfg.constellationGap * k
+  const segMinDist = gap * cfg.segmentGapRatio
   const linkMin = cfg.linkDistance.min * k
   const linkMax = cfg.linkDistance.max * k
 
-  const padX = (p: number) => Math.min(p, width * 0.22)
-  const padY = (p: number) => Math.min(p, height * 0.22)
   const bounds: Bounds = {
-    left: padX(cfg.padding.left),
-    top: padY(cfg.padding.top),
-    right: width - padX(cfg.padding.right),
-    bottom: height - padY(cfg.padding.bottom),
+    left: cfg.worldPadding,
+    top: cfg.worldPadding,
+    right: Math.max(cfg.worldPadding + 100, width - cfg.worldPadding),
+    bottom: Math.max(cfg.worldPadding + 100, height - cfg.worldPadding),
   }
 
   const pos = new Map<string, Point>()
@@ -76,11 +79,37 @@ export function layoutConstellations(
     for (const id of c.taskIds) {
       const f = fixed[id]
       if (f) {
-        pos.set(id, { x: f.x * width, y: f.y * height })
+        pos.set(id, {
+          x: Math.min(bounds.right, Math.max(bounds.left, f.x)),
+          y: Math.min(bounds.bottom, Math.max(bounds.top, f.y)),
+        })
         owner.set(id, c.id)
       }
     }
   }
+
+  const constellationBoxes = new Map<string, Bounds>()
+  const recomputeBoxes = () => {
+    constellationBoxes.clear()
+    for (const c of constellations) {
+      let minX = Infinity
+      let minY = Infinity
+      let maxX = -Infinity
+      let maxY = -Infinity
+      for (const id of c.taskIds) {
+        const p = pos.get(id)
+        if (!p) continue
+        minX = Math.min(minX, p.x)
+        minY = Math.min(minY, p.y)
+        maxX = Math.max(maxX, p.x)
+        maxY = Math.max(maxY, p.y)
+      }
+      if (Number.isFinite(minX)) {
+        constellationBoxes.set(c.id, { left: minX, top: minY, right: maxX, bottom: maxY })
+      }
+    }
+  }
+  recomputeBoxes()
 
   const crosses = (parentId: string, childId: string, p: Point): boolean => {
     const a = pos.get(parentId)!
@@ -94,24 +123,45 @@ export function layoutConstellations(
   }
 
   const pickRoot = (c: Constellation, rng: Rng): Point => {
-    const reach = Math.min(linkMax * Math.min(c.taskIds.length - 1, 3) * 0.6, Math.min(width, height) * 0.2)
-    let inner: Bounds = {
-      left: bounds.left + reach,
-      top: bounds.top + reach,
-      right: bounds.right - reach,
-      bottom: bounds.bottom - reach,
+    const candidates: Point[] = []
+    if (hint) {
+      for (let i = 0; i < Math.floor(cfg.rootCandidates / 2); i++) {
+        const ang = rng() * Math.PI * 2
+        const r = rng() * cfg.hintRadius
+        candidates.push({
+          x: Math.min(bounds.right, Math.max(bounds.left, hint.x + Math.cos(ang) * r)),
+          y: Math.min(bounds.bottom, Math.max(bounds.top, hint.y + Math.sin(ang) * r)),
+        })
+      }
     }
-    if (inner.right <= inner.left || inner.bottom <= inner.top) inner = bounds
-
-    let best: Point = { x: (inner.left + inner.right) / 2, y: (inner.top + inner.bottom) / 2 }
-    let bestScore = -1
     for (let i = 0; i < cfg.rootCandidates; i++) {
-      const p = { x: range(rng, inner.left, inner.right), y: range(rng, inner.top, inner.bottom) }
-      let score = Infinity
-      for (const q of pos.values()) score = Math.min(score, dist(p, q))
+      candidates.push({
+        x: range(rng, bounds.left, bounds.right),
+        y: range(rng, bounds.top, bounds.bottom),
+      })
+    }
+
+    let best = candidates[0] ?? { x: (bounds.left + bounds.right) / 2, y: (bounds.top + bounds.bottom) / 2 }
+    let bestScore = -Infinity
+    for (const p of candidates) {
+      let minStarD = Infinity
+      for (const q of pos.values()) minStarD = Math.min(minStarD, dist(p, q))
+
+      let minBoxD = Infinity
+      for (const [oid, box] of constellationBoxes) {
+        if (oid === c.id) continue
+        const dBox = boxGapBetween(
+          { left: p.x - 40, top: p.y - 40, right: p.x + 40, bottom: p.y + 40 },
+          box,
+        )
+        if (dBox >= 0) minBoxD = Math.min(minBoxD, dBox)
+      }
+
+      const hintPenalty = hint ? Math.max(0, dist(p, hint) - cfg.hintRadius) * 0.25 : 0
+      const score = Math.min(minStarD, minBoxD * 1.4) - hintPenalty
       if (score > bestScore) {
-        best = p
         bestScore = score
+        best = p
       }
     }
     return best
@@ -119,12 +169,15 @@ export function layoutConstellations(
 
   const pickChild = (parentId: string, childId: string, cid: string, rng: Rng): Point => {
     const parent = pos.get(parentId)!
-    const cands: { p: Point; own: number; other: number; crosses: boolean }[] = []
+    const cands: { p: Point; own: number; other: number; segDist: number; crosses: boolean }[] = []
 
     for (let i = 0; i < cfg.candidatesPerStar; i++) {
       const angle = rng() * Math.PI * 2
       const d = range(rng, linkMin, linkMax)
-      const p = clampTo(bounds, { x: parent.x + Math.cos(angle) * d, y: parent.y + Math.sin(angle) * d })
+      const p = {
+        x: Math.min(bounds.right, Math.max(bounds.left, parent.x + Math.cos(angle) * d)),
+        y: Math.min(bounds.bottom, Math.max(bounds.top, parent.y + Math.sin(angle) * d)),
+      }
       let own = Infinity
       let other = Infinity
       for (const [id, q] of pos) {
@@ -133,47 +186,47 @@ export function layoutConstellations(
         if (owner.get(id) === cid) own = Math.min(own, dd)
         else other = Math.min(other, dd)
       }
-      cands.push({ p, own, other, crosses: crosses(parentId, childId, p) })
+
+      let segDist = Infinity
+      for (const e of allEdges) {
+        if (owner.get(e.from) === cid || owner.get(e.to) === cid) continue
+        const a = pos.get(e.from)
+        const b = pos.get(e.to)
+        if (a && b) segDist = Math.min(segDist, pointToSegmentDist(p, a, b))
+      }
+
+      cands.push({ p, own, other, segDist, crosses: crosses(parentId, childId, p) })
     }
 
     for (const relax of [1, 0.8, 0.6]) {
       let best: Point | null = null
       let bestScore = -Infinity
       for (const c of cands) {
-        if (c.own < minStar * relax || c.other < gap * relax) continue
+        if (c.own < minStar * relax || c.other < gap * relax || c.segDist < segMinDist * relax) {
+          continue
+        }
         if (c.crosses && relax > 0.6) continue
-        // prefere espaço livre, com um pouco de acaso para o desenho ficar orgânico
         const score =
-          Math.min(c.other, gap * 3) + Math.min(c.own, minStar * 3) * 0.5 + rng() * linkMax * 0.8
+          Math.min(c.other, gap * 3) +
+          Math.min(c.own, minStar * 3) * 0.5 +
+          rng() * linkMax * 0.8
         if (score > bestScore) {
-          best = c.p
           bestScore = score
+          best = c.p
         }
       }
       if (best) return best
     }
 
-    // céu lotado: fica com o "menos pior"
-    let fallback = cands[0].p
-    let fallbackScore = -Infinity
-    for (const c of cands) {
-      const score = Math.min(c.own / minStar, c.other / gap)
-      if (score > fallbackScore) {
-        fallback = c.p
-        fallbackScore = score
-      }
-    }
-    return fallback
+    return cands[0]?.p ?? parent
   }
 
-  // constelações maiores primeiro (precisam de mais espaço); desempate por id
   const ordered = [...constellations].sort(
     (a, b) => b.taskIds.length - a.taskIds.length || (a.id < b.id ? -1 : 1),
   )
 
   for (const c of ordered) {
     const rng = createRng(c.id)
-
     const adjacency = new Map<string, string[]>()
     for (const id of c.taskIds) adjacency.set(id, [])
     for (const e of c.edges) {
@@ -202,9 +255,10 @@ export function layoutConstellations(
         queue.push(v)
       }
     }
+    recomputeBoxes()
   }
 
   const out: Record<string, Point> = {}
-  for (const [id, p] of pos) out[id] = { x: p.x / width, y: p.y / height }
+  for (const [id, p] of pos) out[id] = { x: p.x, y: p.y }
   return out
 }

@@ -1,23 +1,83 @@
-import type { Metadata, Viewport  } from "next";
-import { Geist, Geist_Mono, Raleway, Montserrat, Fraunces } from "next/font/google";
-import "./globals.css";
-import { cn } from "@/lib/utils";
+import type { Metadata, Viewport } from 'next'
+import {
+  Chakra_Petch,
+  Cinzel,
+  Cormorant_Garamond,
+  Exo_2,
+  Geist,
+  Geist_Mono,
+  Orbitron,
+  Share_Tech_Mono,
+  Space_Grotesk,
+} from 'next/font/google'
+import { AppearanceProviders } from '@/components/providers/AppearanceProviders'
+import './globals.css'
+import { cn } from '@/lib/utils'
 
-const montserratHeading = Montserrat({subsets:['latin'],variable:'--font-heading'});
+const nfGeist = Geist({
+  variable: '--nf-geist',
+  subsets: ['latin'],
+  display: 'swap',
+})
 
-const raleway = Raleway({subsets:['latin'],variable:'--font-sans'});
+const nfGeistMono = Geist_Mono({
+  variable: '--nf-geist-mono',
+  subsets: ['latin'],
+  display: 'swap',
+  preload: false,
+})
 
-const fraunces = Fraunces({ variable: '--font-fraunces', subsets: ['latin'] })
+const nfChakra = Chakra_Petch({
+  variable: '--nf-chakra',
+  subsets: ['latin'],
+  weight: ['300', '400', '500', '600', '700'],
+  display: 'swap',
+  preload: false,
+})
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
+const nfShareTechMono = Share_Tech_Mono({
+  variable: '--nf-share-tech-mono',
+  subsets: ['latin'],
+  weight: '400',
+  display: 'swap',
+  preload: false,
+})
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const nfCinzel = Cinzel({
+  variable: '--nf-cinzel',
+  subsets: ['latin'],
+  display: 'swap',
+  preload: false,
+})
+
+const nfCormorant = Cormorant_Garamond({
+  variable: '--nf-cormorant',
+  subsets: ['latin'],
+  weight: ['300', '400', '500', '600'],
+  display: 'swap',
+  preload: false,
+})
+
+const nfOrbitron = Orbitron({
+  variable: '--nf-orbitron',
+  subsets: ['latin'],
+  display: 'swap',
+  preload: false,
+})
+
+const nfExo2 = Exo_2({
+  variable: '--nf-exo2',
+  subsets: ['latin'],
+  display: 'swap',
+  preload: false,
+})
+
+const nfSpaceGrotesk = Space_Grotesk({
+  variable: '--nf-space-grotesk',
+  subsets: ['latin'],
+  display: 'swap',
+  preload: false,
+})
 
 export const metadata: Metadata = {
   title: 'Constellar',
@@ -29,13 +89,27 @@ export const viewport: Viewport = {
   colorScheme: 'dark',
 }
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html
-      lang="en"
-      className={cn("h-full", "antialiased", geistSans.variable, geistMono.variable, "font-sans", raleway.variable, montserratHeading.variable, fraunces.variable)}
+      lang="pt-BR"
+      suppressHydrationWarning
+      className={cn(
+        'dark h-full antialiased',
+        nfGeist.variable,
+        nfGeistMono.variable,
+        nfChakra.variable,
+        nfShareTechMono.variable,
+        nfCinzel.variable,
+        nfCormorant.variable,
+        nfOrbitron.variable,
+        nfExo2.variable,
+        nfSpaceGrotesk.variable,
+      )}
     >
-      <body className="min-h-full flex flex-col antialiased">{children}</body>
+      <body className="flex min-h-full flex-col font-sans antialiased">
+        <AppearanceProviders>{children}</AppearanceProviders>
+      </body>
     </html>
-  );
+  )
 }

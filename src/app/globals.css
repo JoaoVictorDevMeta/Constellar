@@ -7,9 +7,10 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-heading);
+  --font-sans: var(--ui-font);
+  --font-display: var(--display-font);
+  --font-heading: var(--display-font);
+  --font-mono: var(--mono-font);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -46,84 +47,10 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
-  --font-display: var(--font-fraunces), Georgia, serif;
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.141 0.005 285.823);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.141 0.005 285.823);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.141 0.005 285.823);
-  --primary: oklch(0.491 0.27 292.581);
-  --primary-foreground: oklch(0.969 0.016 293.756);
-  --secondary: oklch(0.967 0.001 286.375);
-  --secondary-foreground: oklch(0.21 0.006 285.885);
-  --muted: oklch(0.967 0.001 286.375);
-  --muted-foreground: oklch(0.552 0.016 285.938);
-  --accent: oklch(0.967 0.001 286.375);
-  --accent-foreground: oklch(0.21 0.006 285.885);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.92 0.004 286.32);
-  --input: oklch(0.92 0.004 286.32);
-  --ring: oklch(0.705 0.015 286.067);
-  --chart-1: oklch(0.785 0.115 274.713);
-  --chart-2: oklch(0.585 0.233 277.117);
-  --chart-3: oklch(0.511 0.262 276.966);
-  --chart-4: oklch(0.457 0.24 277.023);
-  --chart-5: oklch(0.398 0.195 277.366);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.141 0.005 285.823);
-  --sidebar-primary: oklch(0.541 0.281 293.009);
-  --sidebar-primary-foreground: oklch(0.969 0.016 293.756);
-  --sidebar-accent: oklch(0.967 0.001 286.375);
-  --sidebar-accent-foreground: oklch(0.21 0.006 285.885);
-  --sidebar-border: oklch(0.92 0.004 286.32);
-  --sidebar-ring: oklch(0.705 0.015 286.067);
-}
-
-:root {
-  /* — céu — */
-  --sky-void: #000105;
-
-  /* estrela a concluir: branca, levemente amarelada nas pontas */
-  --star-glow: #ffffff;
-  --star-spike-core: #ffffff;
-  --star-spike-mid: #fff4d1;
-  --star-spike-rim: #ffe29a;
-  --star-core: #fffdf6;
-  --star-focus: #7dd3fc;
-
-  /* estrela atrasada: mesma forma, tom avermelhado */
-  --star-glow-overdue: #ffd9d4;
-  --star-spike-mid-overdue: #ffd5cc;
-  --star-spike-rim-overdue: #f87171;
-
-  /* concluída: círculo claro + halo azul escuro translúcido */
-  --done-core: #c4e0ff;
-  --done-halo: rgba(20, 36, 110, 0.42);
-  --done-halo-stroke: rgba(110, 150, 255, 0.32);
-  --done-glow: #6aa8ff;
-
-  /* ligações entre tasks */
-  --link: rgba(255, 255, 255, 0.22);
-  --link-lit: rgba(125, 211, 252, 0.6);
-
-  /* — UI (docs/projeto §8) — */
-  --surface: rgba(255, 255, 255, 0.04);
-  --border: rgba(255, 255, 255, 0.08);
-  --accent: #e8b44a;
-  --danger: #f87171;
-}
-
-body {
-  background: var(--sky-void);
-  color: #e6ebff;
-}
-
-.dark {
+  color-scheme: dark;
   --background: oklch(0.141 0.005 285.823);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.21 0.006 285.885);
@@ -142,11 +69,7 @@ body {
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.552 0.016 285.938);
-  --chart-1: oklch(0.785 0.115 274.713);
-  --chart-2: oklch(0.585 0.233 277.117);
-  --chart-3: oklch(0.511 0.262 276.966);
-  --chart-4: oklch(0.457 0.24 277.023);
-  --chart-5: oklch(0.398 0.195 277.366);
+  --radius: 0.625rem;
   --sidebar: oklch(0.21 0.006 285.885);
   --sidebar-foreground: oklch(0.985 0 0);
   --sidebar-primary: oklch(0.606 0.25 292.717);
@@ -155,29 +78,266 @@ body {
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.552 0.016 285.938);
+
+  /* Fontes padrão */
+  --ui-font: var(--nf-geist), system-ui, sans-serif;
+  --display-font: var(--nf-geist), Georgia, serif;
+  --label-font: var(--nf-geist), system-ui, sans-serif;
+  --mono-font: var(--nf-geist-mono), ui-monospace, monospace;
+  --label-weight: 200;
+  --label-tracking: 0.28em;
+
+  /* Tema padrão: atual */
+  --sky-void: #000105;
+  --nebula-1: 20, 40, 100, 0.18;
+  --nebula-2: 20, 52, 140, 0.09;
+  --nebula-3: 15, 25, 60, 0.28;
+  --nebula-4: 32, 30, 90, 0.12;
+  --nebula-5: 10, 75, 95, 0.06;
+  --starfield-tint: #ffffff;
+  --star-glow: #ffffff;
+  --star-spike-core: #ffffff;
+  --star-spike-mid: #fff4d1;
+  --star-spike-rim: #ffe29a;
+  --star-core: #fffdf6;
+  --star-glow-overdue: #ffd9d4;
+  --star-spike-mid-overdue: #ffd5cc;
+  --star-spike-rim-overdue: #f87171;
+  --done-core: #c4e0ff;
+  --done-halo: rgba(20, 36, 110, 0.42);
+  --done-halo-stroke: rgba(110, 150, 255, 0.32);
+  --done-glow: #6aa8ff;
+  --link: rgba(255, 255, 255, 0.22);
+  --link-lit: rgba(125, 211, 252, 0.6);
+  --link-active: rgba(224, 242, 254, 0.92);
+  --label-category: rgba(210, 228, 255, 0.22);
+  --label-category-active: rgba(235, 246, 255, 0.66);
+  --label-task: rgba(230, 238, 255, 0.78);
+  --grid-opacity: 0.04;
+  --grid-color: rgba(186, 224, 255, 0.45);
+  --sky-surface: rgba(255, 255, 255, 0.04);
+  --sky-border: rgba(255, 255, 255, 0.08);
+  --accent-sky: #7dd3fc;
+  --star-focus: #7dd3fc;
+  --vignette-opacity: 0.6;
 }
 
-@layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
-  body {
-    @apply bg-background text-foreground;
-  }
-  html {
-    @apply font-sans;
+html[data-theme="holo"] {
+  --sky-void: #02040d;
+  --nebula-1: 0, 255, 230, 0.12;
+  --nebula-2: 255, 0, 200, 0.09;
+  --nebula-3: 140, 90, 255, 0.12;
+  --nebula-4: 160, 255, 120, 0.05;
+  --nebula-5: 0, 140, 255, 0.09;
+  --starfield-tint: #d8fff9;
+  --star-glow: #9ffff0;
+  --star-spike-core: #ffffff;
+  --star-spike-mid: #b8fff6;
+  --star-spike-rim: #ff7ad9;
+  --star-core: #f5ffff;
+  --star-glow-overdue: #ffc2d4;
+  --star-spike-mid-overdue: #ffc2d4;
+  --star-spike-rim-overdue: #ff4d7a;
+  --done-core: #b9fff0;
+  --done-halo: rgba(0, 255, 220, 0.16);
+  --done-halo-stroke: rgba(95, 251, 241, 0.45);
+  --done-glow: #00ffe0;
+  --link: rgba(160, 255, 240, 0.28);
+  --link-lit: rgba(255, 120, 230, 0.7);
+  --link-active: rgba(95, 251, 241, 0.95);
+  --label-category: rgba(150, 255, 240, 0.24);
+  --label-category-active: rgba(215, 255, 248, 0.8);
+  --label-task: rgba(210, 255, 248, 0.86);
+  --grid-opacity: 0.09;
+  --grid-color: rgba(95, 251, 241, 0.48);
+  --sky-surface: rgba(8, 18, 36, 0.56);
+  --sky-border: rgba(95, 251, 241, 0.26);
+  --accent-sky: #5ffbf1;
+  --star-focus: #5ffbf1;
+  --vignette-opacity: 0.42;
+}
+
+html[data-theme="aurora"] {
+  --sky-void: #01070a;
+  --nebula-1: 16, 185, 129, 0.14;
+  --nebula-2: 20, 184, 166, 0.12;
+  --nebula-3: 124, 58, 237, 0.12;
+  --nebula-4: 37, 99, 235, 0.08;
+  --nebula-5: 132, 204, 22, 0.05;
+  --starfield-tint: #d1fae5;
+  --star-glow: #d1fae5;
+  --star-spike-core: #ffffff;
+  --star-spike-mid: #d7ffe9;
+  --star-spike-rim: #86efac;
+  --star-core: #ecfdf5;
+  --star-glow-overdue: #fecdd3;
+  --star-spike-mid-overdue: #fecdd3;
+  --star-spike-rim-overdue: #fb7185;
+  --done-core: #a7f3d0;
+  --done-halo: rgba(6, 78, 59, 0.45);
+  --done-halo-stroke: rgba(94, 234, 212, 0.35);
+  --done-glow: #34d399;
+  --link: rgba(209, 250, 229, 0.22);
+  --link-lit: rgba(94, 234, 212, 0.65);
+  --link-active: rgba(167, 243, 208, 0.92);
+  --label-category: rgba(204, 251, 241, 0.22);
+  --label-category-active: rgba(236, 253, 245, 0.72);
+  --label-task: rgba(209, 250, 229, 0.82);
+  --grid-opacity: 0.04;
+  --grid-color: rgba(94, 234, 212, 0.42);
+  --sky-surface: rgba(4, 24, 26, 0.54);
+  --sky-border: rgba(94, 234, 212, 0.2);
+  --accent-sky: #5eead4;
+  --star-focus: #5eead4;
+  --vignette-opacity: 0.55;
+}
+
+/* Presets de fonte */
+html[data-font="normal"] {
+  --ui-font: var(--nf-geist), system-ui, sans-serif;
+  --display-font: var(--nf-geist), Georgia, serif;
+  --label-font: var(--nf-geist), system-ui, sans-serif;
+  --mono-font: var(--nf-geist-mono), ui-monospace, monospace;
+  --label-weight: 200;
+  --label-tracking: 0.28em;
+}
+
+html[data-font="ops"] {
+  --ui-font: var(--nf-chakra), system-ui, sans-serif;
+  --display-font: var(--nf-chakra), system-ui, sans-serif;
+  --label-font: var(--nf-chakra), system-ui, sans-serif;
+  --mono-font: var(--nf-share-tech-mono), ui-monospace, monospace;
+  --label-weight: 300;
+  --label-tracking: 0.3em;
+}
+
+html[data-font="astral"] {
+  --ui-font: var(--nf-cormorant), Georgia, serif;
+  --display-font: var(--nf-cinzel), Georgia, serif;
+  --label-font: var(--nf-cormorant), Georgia, serif;
+  --mono-font: var(--nf-cormorant), Georgia, serif;
+  --label-weight: 400;
+  --label-tracking: 0.4em;
+}
+
+html[data-font="scifi"] {
+  --ui-font: var(--nf-exo2), system-ui, sans-serif;
+  --display-font: var(--nf-orbitron), system-ui, sans-serif;
+  --label-font: var(--nf-orbitron), system-ui, sans-serif;
+  --mono-font: var(--nf-orbitron), ui-monospace, monospace;
+  --label-weight: 400;
+  --label-tracking: 0.32em;
+}
+
+html[data-font="cosmos"] {
+  --ui-font: var(--nf-space-grotesk), system-ui, sans-serif;
+  --display-font: var(--nf-space-grotesk), system-ui, sans-serif;
+  --label-font: var(--nf-space-grotesk), system-ui, sans-serif;
+  --mono-font: var(--nf-space-grotesk), ui-monospace, monospace;
+  --label-weight: 300;
+  --label-tracking: 0.3em;
+}
+
+/* Previews isolados no painel Aparência */
+[data-font-preview="normal"] {
+  --ui-font: var(--nf-geist), system-ui, sans-serif;
+  --display-font: var(--nf-geist), Georgia, serif;
+}
+[data-font-preview="ops"] {
+  --ui-font: var(--nf-chakra), system-ui, sans-serif;
+  --display-font: var(--nf-chakra), system-ui, sans-serif;
+}
+[data-font-preview="astral"] {
+  --ui-font: var(--nf-cormorant), Georgia, serif;
+  --display-font: var(--nf-cinzel), Georgia, serif;
+}
+[data-font-preview="scifi"] {
+  --ui-font: var(--nf-exo2), system-ui, sans-serif;
+  --display-font: var(--nf-orbitron), system-ui, sans-serif;
+}
+[data-font-preview="cosmos"] {
+  --ui-font: var(--nf-space-grotesk), system-ui, sans-serif;
+  --display-font: var(--nf-space-grotesk), system-ui, sans-serif;
+}
+
+body {
+  background: var(--sky-void);
+  color: #e6ebff;
+}
+
+@layer components {
+  .glass {
+    position: relative;
+    background: var(--sky-surface);
+    border: 1px solid var(--sky-border);
+    backdrop-filter: blur(14px) saturate(1.2);
+    -webkit-backdrop-filter: blur(14px) saturate(1.2);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+    contain: layout;
   }
 }
 
-.glass {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  backdrop-filter: blur(14px) saturate(1.2);
-  -webkit-backdrop-filter: blur(14px) saturate(1.2);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+html[data-theme="holo"] .glass {
+  background: linear-gradient(
+    135deg,
+    rgba(0, 255, 230, 0.07),
+    rgba(255, 0, 200, 0.05) 55%,
+    rgba(120, 90, 255, 0.07)
+  );
+}
+
+html[data-theme="holo"] .glass::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(
+    from 0deg,
+    rgba(0, 255, 230, 0.7),
+    rgba(255, 0, 200, 0.7),
+    rgba(140, 90, 255, 0.7),
+    rgba(160, 255, 120, 0.7),
+    rgba(0, 255, 230, 0.7)
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  animation: holoHue 12s linear infinite;
+}
+
+html[data-theme="holo"] .glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 2px,
+    rgba(255, 255, 255, 0.035) 3px
+  );
+  pointer-events: none;
+}
+
+html[data-theme="holo"] .font-display {
+  text-shadow: 0 0 12px rgba(0, 255, 230, 0.45);
+}
+
+@keyframes holoHue {
+  to {
+    filter: hue-rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="holo"] .glass::before {
+    animation: none;
+  }
 }
 
 button:focus-visible {
-  outline: 2px solid rgba(125, 211, 252, 0.7);
+  outline: 2px solid var(--accent-sky);
   outline-offset: 2px;
 }
