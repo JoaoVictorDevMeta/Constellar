@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Check, X } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { FONT_PRESETS } from '@/lib/constellation/fonts'
+import { fontStore } from '@/lib/constellation/fontStore'
 import { preferencesStore, type SkyPreferences } from '@/lib/constellation/preferencesStore'
 import type { FontPresetId, ThemeId } from '@/lib/constellation/types'
 
@@ -60,12 +61,16 @@ export function AppearancePanel({
     preferencesStore.getSnapshot,
     preferencesStore.getSnapshot,
   )
+  const storedFont = useSyncExternalStore(
+    fontStore.subscribe,
+    fontStore.getSnapshot,
+    fontStore.getServerSnapshot,
+  )
 
   const themeCtx = useTheme()
-  const fontCtx = useTheme()
 
   const activeTheme = mounted ? (themeCtx.theme as ThemeId) || 'atual' : 'atual'
-  const activeFont = mounted ? (fontCtx.theme as FontPresetId) || 'normal' : 'normal'
+  const activeFont: FontPresetId = mounted ? storedFont : 'normal'
 
   useEffect(() => {
     if (!open) return
@@ -90,13 +95,13 @@ export function AppearancePanel({
           aria-modal="true"
           aria-label="Aparência"
           tabIndex={-1}
-          initial={{ opacity: 0, scale: 0.96, y: -6 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.96, y: -6 }}
-          transition={{ duration: 0.16 }}
-          className="glass pointer-events-auto fixed right-5 top-22 z-40 max-h-[80dvh] w-[min(92vw,390px)] overflow-y-auto rounded-2xl p-4"
+          initial={{ x: '100%' }}
+          animate={{ x: 0 }}
+          exit={{ x: '100%' }}
+          transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+          className="pointer-events-auto fixed inset-y-0 right-0 z-40 flex w-[min(92vw,390px)] flex-col overflow-y-auto border-l border-zinc-700/70 bg-[#18191e] p-5 shadow-2xl outline-none"
         >
-          <div className="flex items-center justify-between pb-3">
+          <div className="flex items-center justify-between border-b border-zinc-700/60 pb-3.5">
             <h2 className="font-display text-base text-white">Aparência</h2>
             <button
               type="button"
@@ -105,14 +110,14 @@ export function AppearancePanel({
                 returnFocusRef.current?.focus()
               }}
               aria-label="Fechar Aparência"
-              className="rounded-lg p-1 text-slate-300 hover:bg-white/10 hover:text-white"
+              className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-zinc-800 hover:text-white"
             >
               <X className="size-4" />
             </button>
           </div>
 
-          <section className="space-y-2">
-            <p className="text-[11px] uppercase tracking-[0.2em] text-slate-400">Fonte</p>
+          <section className="mt-4 space-y-2.5">
+            <p className="text-[11px] uppercase tracking-[0.2em] text-zinc-400">Fonte e estilo</p>
             <div className="grid grid-cols-1 gap-2">
               {FONT_PRESETS.map((preset) => {
                 const selected = activeFont === preset.id
@@ -121,29 +126,36 @@ export function AppearancePanel({
                     key={preset.id}
                     type="button"
                     data-font-preview={preset.id}
-                    onClick={() => fontCtx.setTheme(preset.id)}
-                    className={`relative flex items-center justify-between rounded-xl border px-3 py-2.5 text-left transition ${
+                    aria-pressed={selected}
+                    onClick={() => fontStore.setFont(preset.id)}
+                    className={`relative flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition ${
                       selected
-                        ? 'border-sky-300/60 bg-white/10'
-                        : 'border-white/10 bg-white/[0.02] hover:bg-white/[0.06]'
+                        ? 'border-sky-400/70 bg-[#252a34]'
+                        : 'border-zinc-700/60 bg-[#21232a] hover:border-zinc-500/80 hover:bg-[#272a33]'
                     }`}
                   >
                     {selected && (
                       <motion.span
                         layoutId="font-active-pill"
-                        className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-sky-300/50"
+                        className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-sky-400/50"
                         transition={{ duration: 0.16 }}
                       />
                     )}
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2 text-xs text-slate-200">
+                      <div className="flex items-center gap-2 text-xs text-zinc-200">
                         <span className="font-medium">{preset.name}</span>
-                        <span className="text-[10px] text-slate-400">{preset.displayLabel}</span>
+                        <span className="text-[10px] text-zinc-400">{preset.displayLabel}</span>
                       </div>
-                      <p className="mt-1 truncate text-sm text-white" style={{ fontFamily: 'var(--display-font)' }}>
+                      <p
+                        className="mt-1 truncate text-sm text-white"
+                        style={{
+                          fontFamily: 'var(--display-font)',
+                          letterSpacing: 'var(--display-tracking)',
+                        }}
+                      >
                         Aa · {preset.sampleTitle}
                       </p>
-                      <p className="text-[11px] text-slate-400" style={{ fontFamily: 'var(--ui-font)' }}>
+                      <p className="text-[11px] text-zinc-400" style={{ fontFamily: 'var(--mono-font)' }}>
                         {preset.sampleMeta}
                       </p>
                     </div>
@@ -154,8 +166,8 @@ export function AppearancePanel({
             </div>
           </section>
 
-          <section className="mt-4 space-y-2">
-            <p className="text-[11px] uppercase tracking-[0.2em] text-slate-400">Tema</p>
+          <section className="mt-5 space-y-2.5">
+            <p className="text-[11px] uppercase tracking-[0.2em] text-zinc-400">Tema</p>
             <div className="grid grid-cols-3 gap-2">
               {THEME_CARDS.map((t) => {
                 const selected = activeTheme === t.id
@@ -163,15 +175,18 @@ export function AppearancePanel({
                   <button
                     key={t.id}
                     type="button"
+                    aria-pressed={selected}
                     onClick={() => themeCtx.setTheme(t.id)}
                     className={`relative rounded-xl border p-2 text-left transition ${
-                      selected ? 'border-sky-300/70' : 'border-white/10 hover:border-white/25'
+                      selected
+                        ? 'border-sky-400/75 bg-[#252a34]'
+                        : 'border-zinc-700/60 bg-[#21232a] hover:border-zinc-500/80 hover:bg-[#272a33]'
                     }`}
                   >
                     {selected && (
                       <motion.span
                         layoutId="theme-active-pill"
-                        className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-sky-300/60"
+                        className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-sky-400/60"
                         transition={{ duration: 0.16 }}
                       />
                     )}
@@ -194,19 +209,19 @@ export function AppearancePanel({
             </div>
           </section>
 
-          <section className="mt-4 space-y-2.5 border-t border-white/10 pt-3">
+          <section className="mt-5 space-y-2.5 border-t border-zinc-700/60 pt-4">
             {TOGGLE_ITEMS.map((item) => {
               const checked = prefs[item.key]
               return (
                 <div key={item.key} className="flex items-center justify-between gap-3 text-xs">
-                  <span className="text-slate-200">{item.label}</span>
+                  <span className="text-zinc-200">{item.label}</span>
                   <button
                     type="button"
                     role="switch"
                     aria-checked={checked}
                     onClick={() => preferencesStore.setPref(item.key, !checked)}
                     className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
-                      checked ? 'bg-sky-400/80' : 'bg-white/15'
+                      checked ? 'bg-sky-400/85' : 'bg-zinc-700'
                     }`}
                   >
                     <span

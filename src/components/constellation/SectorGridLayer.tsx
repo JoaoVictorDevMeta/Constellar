@@ -9,7 +9,14 @@ export const SectorGridLayer = memo(function SectorGridLayer({ world }: { world:
   const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
 
   return (
-    <g aria-hidden style={{ opacity: 'var(--grid-opacity)' }}>
+    <g 
+      aria-hidden
+      style={{
+        opacity: 'var(--grid-opacity)',
+        pointerEvents: 'none',
+        userSelect: 'none',
+        WebkitUserSelect: 'none',
+      }}>
       {Array.from({ length: cols + 1 }, (_, i) => (
         <line
           key={`v-${i}`}

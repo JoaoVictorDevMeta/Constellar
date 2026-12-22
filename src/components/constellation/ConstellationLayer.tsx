@@ -144,6 +144,7 @@ export const ConstellationLayer = forwardRef<ConstellationLayerHandle, Props>(fu
   const [hoveredId, setHoveredId] = useState<string | null>(null)
   const [flightLabel, setFlightLabel] = useState<string | null>(null)
   const [zoomPct, setZoomPct] = useState(10)
+  const [cameraRevision, setCameraRevision] = useState(0)
 
   const constellations = useMemo(() => buildConstellations(tasks, links), [tasks, links])
   const taskById = useMemo(() => new Map(tasks.map((t) => [t.id, t])), [tasks])
@@ -208,6 +209,7 @@ export const ConstellationLayer = forwardRef<ConstellationLayerHandle, Props>(fu
       if (nextPct !== lastPct) {
         lastPct = nextPct
         setZoomPct(nextPct)
+        setCameraRevision((revision) => (revision + 1) % 100000)
       }
     })
     return () => {
@@ -405,17 +407,19 @@ export const ConstellationLayer = forwardRef<ConstellationLayerHandle, Props>(fu
     [constellations, constellationBoxes, taskById],
   )
 
-  const categoryLabels = useMemo(
-    () =>
-      [...constellationBoxes.entries()].map(([cid, box]) => ({
-        id: cid,
-        category: box.category,
-        active: cid === activeCid,
-        x: box.center.x,
-        y: box.top - 36,
-      })),
-    [constellationBoxes, activeCid],
-  )
+  const categoryLabels = useMemo(() => {
+    void cameraRevision
+    const zoom = camera.getCamera().zoom
+    const labelScale = Math.min(6, Math.max(0.75, 1 / Math.max(0.1, zoom)))
+    return [...constellationBoxes.entries()].map(([cid, box]) => ({
+      id: cid,
+      category: box.category,
+      active: cid === activeCid,
+      x: box.center.x,
+      y: box.top - 36,
+      labelScale,
+    }))
+  }, [constellationBoxes, activeCid, camera, cameraRevision])
 
   const handleHoverStar = useCallback((id: string | null) => {
     if (id !== null && rootRef.current?.dataset.dragging === 'true') return
@@ -501,7 +505,11 @@ export const ConstellationLayer = forwardRef<ConstellationLayerHandle, Props>(fu
                 key={`world-label-${label.id}`}
                 className={styles.screenCategoryLabel}
                 data-active={label.active}
-                style={{ left: label.x, top: label.y }}
+                style={{
+                  left: label.x,
+                  top: label.y,
+                  transform: `translate(-50%, -100%) scale(${label.labelScale.toFixed(3)})`,
+                }}
               >
                 {label.category}
               </div>

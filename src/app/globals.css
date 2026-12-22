@@ -86,6 +86,7 @@
   --mono-font: var(--nf-geist-mono), ui-monospace, monospace;
   --label-weight: 200;
   --label-tracking: 0.28em;
+  --display-tracking: -0.01em;
 
   /* Tema padrão: atual */
   --sky-void: #000105;
@@ -200,6 +201,7 @@ html[data-font="normal"] {
   --mono-font: var(--nf-geist-mono), ui-monospace, monospace;
   --label-weight: 200;
   --label-tracking: 0.28em;
+  --display-tracking: -0.01em;
 }
 
 html[data-font="ops"] {
@@ -209,6 +211,7 @@ html[data-font="ops"] {
   --mono-font: var(--nf-share-tech-mono), ui-monospace, monospace;
   --label-weight: 300;
   --label-tracking: 0.3em;
+  --display-tracking: 0.03em;
 }
 
 html[data-font="astral"] {
@@ -218,6 +221,7 @@ html[data-font="astral"] {
   --mono-font: var(--nf-cormorant), Georgia, serif;
   --label-weight: 400;
   --label-tracking: 0.4em;
+  --display-tracking: 0.04em;
 }
 
 html[data-font="scifi"] {
@@ -227,6 +231,7 @@ html[data-font="scifi"] {
   --mono-font: var(--nf-orbitron), ui-monospace, monospace;
   --label-weight: 400;
   --label-tracking: 0.32em;
+  --display-tracking: 0.05em;
 }
 
 html[data-font="cosmos"] {
@@ -236,33 +241,49 @@ html[data-font="cosmos"] {
   --mono-font: var(--nf-space-grotesk), ui-monospace, monospace;
   --label-weight: 300;
   --label-tracking: 0.3em;
+  --display-tracking: -0.01em;
 }
 
 /* Previews isolados no painel Aparência */
 [data-font-preview="normal"] {
   --ui-font: var(--nf-geist), system-ui, sans-serif;
   --display-font: var(--nf-geist), Georgia, serif;
+  --mono-font: var(--nf-geist-mono), ui-monospace, monospace;
+  --display-tracking: -0.01em;
 }
 [data-font-preview="ops"] {
   --ui-font: var(--nf-chakra), system-ui, sans-serif;
   --display-font: var(--nf-chakra), system-ui, sans-serif;
+  --mono-font: var(--nf-share-tech-mono), ui-monospace, monospace;
+  --display-tracking: 0.03em;
 }
 [data-font-preview="astral"] {
   --ui-font: var(--nf-cormorant), Georgia, serif;
   --display-font: var(--nf-cinzel), Georgia, serif;
+  --mono-font: var(--nf-cormorant), Georgia, serif;
+  --display-tracking: 0.04em;
 }
 [data-font-preview="scifi"] {
   --ui-font: var(--nf-exo2), system-ui, sans-serif;
   --display-font: var(--nf-orbitron), system-ui, sans-serif;
+  --mono-font: var(--nf-orbitron), ui-monospace, monospace;
+  --display-tracking: 0.05em;
 }
 [data-font-preview="cosmos"] {
   --ui-font: var(--nf-space-grotesk), system-ui, sans-serif;
   --display-font: var(--nf-space-grotesk), system-ui, sans-serif;
+  --mono-font: var(--nf-space-grotesk), ui-monospace, monospace;
+  --display-tracking: -0.01em;
 }
 
 body {
   background: var(--sky-void);
   color: #e6ebff;
+  font-family: var(--ui-font);
+}
+
+.font-display {
+  letter-spacing: var(--display-tracking, normal);
 }
 
 @layer components {

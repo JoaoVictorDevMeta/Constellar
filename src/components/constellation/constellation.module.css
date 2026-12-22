@@ -51,6 +51,8 @@
   contain: layout style size;
   --zoom: 1;
   --star-scale: 1;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .layer[data-dragging="true"] {
@@ -213,7 +215,9 @@
   text-transform: uppercase;
   fill: var(--label-category);
   transition: fill 0.35s ease, opacity 0.35s ease;
+  pointer-events: none;
   user-select: none;
+  -webkit-user-select: none;
 }
 
 :global([data-zoom="far"]) .categoryLabel {
@@ -237,12 +241,16 @@
   color: rgba(210, 228, 255, 0.42);
   text-shadow: 0 1px 8px rgba(125, 211, 252, 0.16);
   font-family: var(--label-font);
-  font-size: 11px;
-  font-weight: 200;
-  letter-spacing: 0.24em;
+  font-size: 14px;
+  font-weight: var(--label-weight, 200);
+  letter-spacing: var(--label-tracking, 0.28em);
   line-height: 1.2;
   text-transform: uppercase;
   transition: color 0.2s ease, opacity 0.2s ease;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: inherit;
 }
 
 .screenCategoryLabel[data-active="true"] {

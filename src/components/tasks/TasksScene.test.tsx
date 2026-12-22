@@ -49,6 +49,17 @@ describe('TasksScene smoke', () => {
     await act(async () => {
       fireEvent.click(getByLabelText('Aparência'))
     })
-    expect(queryByRole('dialog', { name: 'Aparência' })).toBeTruthy()
+    const dialog = queryByRole('dialog', { name: 'Aparência' })
+    expect(dialog).toBeTruthy()
+    expect(dialog?.className).not.toContain('glass')
+    expect(dialog?.className).toContain('bg-[#18191e]')
+
+    const sciFiBtn = dialog?.querySelector('[data-font-preview="scifi"]') as HTMLButtonElement | null
+    expect(sciFiBtn).toBeTruthy()
+    await act(async () => {
+      fireEvent.click(sciFiBtn!)
+    })
+    expect(document.documentElement.getAttribute('data-font')).toBe('scifi')
+    expect(window.localStorage.getItem('constellar-font')).toBe('scifi')
   })
 })

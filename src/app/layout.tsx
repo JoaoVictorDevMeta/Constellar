@@ -108,6 +108,12 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
       )}
     >
       <body className="flex min-h-full flex-col font-sans antialiased">
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              'try{var f=localStorage.getItem("constellar-font");var v=["normal","ops","astral","scifi","cosmos"];document.documentElement.setAttribute("data-font",v.indexOf(f)!==-1?f:"normal");}catch(e){}',
+          }}
+        />
         <AppearanceProviders>{children}</AppearanceProviders>
       </body>
     </html>

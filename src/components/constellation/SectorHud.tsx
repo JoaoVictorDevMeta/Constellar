@@ -46,8 +46,8 @@ export function SectorHud({
   return (
     <div
       aria-live="polite"
-      className="glass pointer-events-none fixed top-6 left-1/2 z-20 hidden w-fit -translate-x-1/2 whitespace-nowrap rounded-full px-4 py-1.5 text-[11px] tracking-[0.2em] text-sky-100/90 md:block"
-      style={{ fontFamily: 'var(--mono-font)' }}
+      className="glass pointer-events-none fixed top-6 left-1/2 z-20 hidden w-fit -translate-x-1/2 select-none whitespace-nowrap rounded-full px-4 py-1.5 text-[11px] tracking-[0.2em] text-sky-100/90 md:block"
+      style={{ fontFamily: 'var(--mono-font)', userSelect: 'none', WebkitUserSelect: 'none' }}
     >
       {flightLabel ? `Rumo a: ${flightLabel}` : `SETOR ${sectorCode} · ${zoomFmt}`}
     </div>
